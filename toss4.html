@@ -121,9 +121,11 @@ function proj(X,Y,Z){const dx=X-CAM.x,dy=Y-CAM.y,dz=Z-CAM.z,zc=Math.max(.05,-dy*
 const TH=.78,TW=.62,TZ0=-.9,TZ1=1.72,WZ=2.9;          // Tischhöhe, halbe Breite, Tischanfang/-ende, Wand
 const MOUTH={Y:1.0,Z:2.15},MR=.165;                       // Mund (nach oben offen) und Radius der Öffnung
 const START={X:0,Y:.9,Z:.25};                           // Maultasche liegt auf dem Teller
-const GRAV=6.93,VY=4.245,VZ=1.583,KW=1.0,KZ=.55,KZH=.4,AIMK=1;   // Flug wie in der Wisch-Version (hoher Bogen, ca. 1,2 s). Nicht ändern, ohne tools/messlatte.py laufen zu lassen
-// Schwierigkeitsstufen: Windstärke von-bis, Anteil Rücken-/Gegenwind (0 = nur Seitenwind), Radius der Trefferzone
-const STG=[{w:[.3,.8],z:0,r:.26},{w:[.6,1.3],z:0,r:.25},{w:[.9,1.7],z:.5,r:.22},{w:[1.2,2.1],z:1,r:.2},{w:[1.5,2.6],z:1,r:.18},{w:[1.8,2.6],z:1,r:.165}];
+const GRAV=6.93,VY=4.245,VZ=1.583,KW=1.8,KZ=.9,KZH=.45,AIMK=1;   // Flug wie in der Wisch-Version (hoher Bogen, ca. 1,2 s). Nicht ändern, ohne tools/messlatte.py laufen zu lassen
+// Wind: immer zufällig, Stärke und Richtung, von Anfang an. Schwierigkeit kommt über den Gast:
+// reach = wie weit er der Maultasche seitlich entgegenkommt, r = Radius der Trefferzone
+const WIND=[.3,2.2];
+const STG=[{reach:.24,r:.2},{reach:.19,r:.2},{reach:.14,r:.19},{reach:.09,r:.19},{reach:.045,r:.18},{reach:0,r:.175}];
 function stageOf(){return Math.min(STG.length-1,Math.floor((G.score+LVL*.7)/2))}
 function windAz(){return G.wz*(G.wz>0?KZ:KZH)}
 function powOfPct(p){return .55+p*.85}       // feste Wurfkraft wie bei Paper Toss, nur die Richtung zählt
@@ -405,10 +407,10 @@ function mouthPos(g){return{X:g.x+(g.cx||0),Y:MOUTH.Y,Z:MOUTH.Z+(g.cz||0)}}
 function frauOpen(g){return g.type==='frau'?((g.t%3.6)<2.1?1:.05):1}
 function reachOf(){return 0}            // je mehr Treffer, desto weniger kommt er entgegen
 function predict(o){let X=o.X,Y=o.Y,Z=o.Z,vx=o.vx,vy=o.vy,vz=o.vz,h=1/240,t=0;    // gleiche Physik, ohne Kollisionen
-  for(let i=0;i<2400;i++){const pY=Y;vx+=G.w*KW*h;vz+=windAz()*h;vy-=GRAV*h;X+=vx*h;Y+=vy*h;Z+=vz*h;t+=h;if(pY>=MOUTH.Y&&Y<MOUTH.Y&&vy<0){const d=Math.hypot(X-(guest?guest.x:0),Z-MOUTH.Z);return{X,Z,t,d,hit:d<G.hr}}if(Y<0)break}return null}
+  for(let i=0;i<2400;i++){const pY=Y;vx+=G.w*KW*h;vz+=windAz()*h;vy-=GRAV*h;X+=vx*h;Y+=vy*h;Z+=vz*h;t+=h;if(pY>=MOUTH.Y&&Y<MOUTH.Y&&vy<0){const gx=guest?guest.x:0,tx=gx+clamp(X-gx,-G.reach,G.reach),d=Math.hypot(X-tx,Z-MOUTH.Z);return{X,Z,t,d,tx,hit:d<G.hr}}if(Y<0)break}return null}
 function guestTrack(g,tf){                                          // deterministisch aus der Flugzeit
   const P=G.pred;if(!P)return;
-  g.cx=0;g.cz=0;g.hope=P.hit||P.d<G.hr+.25;
+  g.hope=P.hit||P.d<G.hr+.25;g.cz=0;g.cx=g.hope?(P.tx-g.x)*ease(clamp(tf/(P.t*.8),0,1)):0;
   g.open=g.hope?clamp((tf-(P.t-.75))/.45,.08,1)*frauOpen(g):.03;
 }
 function drawBody(gu,T){
@@ -613,7 +615,7 @@ function drawDackel(d){
 }
 
 /* ============ Spielzustand ============ */
-const G={hr:.26,stg:0,wz:0,wm:0,hs:0,ts:1,tsT:1,slow:false,zoom:0,zv:0,zx:450,zy:500,total:0,left:TIME,ended:false,pow:1,w:0,fanSide:1,blade:0,state:'start',score:0,best:0,t:0,shake:0,flash:0,resolveT:0,throws:0,aim:0,eat:null,gi:0};
+const G={hr:.2,reach:.24,stg:0,wz:0,wm:0,hs:0,ts:1,tsT:1,slow:false,zoom:0,zv:0,zx:450,zy:500,total:0,left:TIME,ended:false,pow:1,w:0,fanSide:1,blade:0,state:'start',score:0,best:0,t:0,shake:0,flash:0,resolveT:0,throws:0,aim:0,eat:null,gi:0};
 let guest=null,nextGuest=null,obj=null,dackel=null,drag=null;
 let splats=[],landed=[],parts=[],floaters=[],bubbles=[],wisps=[],stains=[];
 try{G.best=+localStorage.getItem('mt-best2')||0}catch(e){}
@@ -621,8 +623,8 @@ $('best1').textContent=G.best;
 function guestIdx(){return Math.min(3,Math.floor(G.score/5))}
 function windMax(){return Math.min(4.5+LVL*.1,2+G.score*.25+LVL*.2)}
 function nextThrow(){
-  {const k=stageOf(),St=STG[k];if(k>G.stg&&G.throws>0)floater(St.z>0&&STG[k-1].z===0?'Jetzt dreht der Wind!':'Der Wind frischt auf!',450,700,'#ffd27a',34);G.stg=k;G.hr=St.r;
-    const m=rnd(St.w[0],St.w[1]),th=(Math.random()<.5?1:-1)*(Math.PI/2+rnd(-1,1)*St.z*Math.PI/2);G.wm=Math.round(m*100)/100;G.w=G.wm*Math.sin(th);G.wz=G.wm*Math.cos(th)}
+  {const k=stageOf(),St=STG[k];G.stg=k;G.hr=St.r;G.reach=St.reach;
+    const m=rnd(WIND[0],WIND[1]),th=rnd(-Math.PI,Math.PI);G.wm=Math.round(m*100)/100;G.w=G.wm*Math.sin(th);G.wz=G.wm*Math.cos(th)}
   G.fanSide=G.w>=0?-1:1;
   const r=Math.random(),kind=r<.74?'m':r<.88?'b':'z';
   obj={kind,X:START.X,Y:START.Y,Z:START.Z,vx:0,vy:0,vz:0,rot:0,vr:0,tum:0,vt:0,state:'ready',pop:0,seed:(Math.random()*999)|0};
@@ -781,7 +783,7 @@ function step(o,h){
     if(G.pred)guestTrack(g,o.tf);
     const T=TY[g.type],m=mouthPos(g),R=G.hr,P=G.pred;
     if(P&&P.hit){                                                   // Treffer steht beim Abwurf fest: sanft in den Mund führen
-      const e=ease(clamp((o.tf-.45*P.t)/(.55*P.t),0,1)),d=e-(o.ge||0);o.ge=e;o.X+=d*(m.X-P.X);o.Z+=d*(m.Z-P.Z);
+      const e=ease(clamp((o.tf-.45*P.t)/(.55*P.t),0,1)),d=e-(o.ge||0);o.ge=e;o.X+=d*(P.tx-P.X);o.Z+=d*(MOUTH.Z-P.Z);
       if(o.tf>=P.t||(o.Y<m.Y&&o.vy<0)){onHit(m.X,m.Y,m.Z);return true}
       return false}
     if(pY>=m.Y&&o.Y<m.Y&&o.vy<0){
@@ -1066,7 +1068,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   let gdt=dt*G.ts;if(G.hs>0){G.hs-=dt;gdt=0}
   update(gdt,dt);render();requestAnimationFrame(frame)}
 window.__T={
-  set(wx,wz,hr){G.w=wx;G.wz=wz;G.wm=Math.hypot(wx,wz);G.hr=hr},
+  set(wx,wz,hr,reach){G.w=wx;G.wz=wz;G.wm=Math.hypot(wx,wz);G.hr=hr;G.reach=reach||0},wind:()=>WIND,
   sim(pct,deg){const pw=powOfPct(pct),a=deg*Math.PI/180;return predict({X:START.X,Y:START.Y,Z:START.Z,vx:VZ*pw*Math.tan(a)*AIMK,vy:VY*pw,vz:VZ*pw})},
   path(pct,deg){const pw=powOfPct(pct),a=deg*Math.PI/180;let X=START.X,Y=START.Y,Z=START.Z,vx=VZ*pw*Math.tan(a),vy=VY*pw,vz=VZ*pw,h=1/240,t=0,top=Y,side=0;while(t<4){vx+=G.w*KW*h;vz+=windAz()*h;vy-=GRAV*h;X+=vx*h;Y+=vy*h;Z+=vz*h;t+=h;top=Math.max(top,Y);side=Math.max(side,Math.abs(X));if(Y<MOUTH.Y&&vy<0)break}return{t,top:top-START.Y,X,Z,side}},
   stg:()=>STG,st:()=>({S,st:obj&&obj.state,en:guest?guest.enter:0,gx:guest?guest.x:0,w:G.w,wz:G.wz,hr:G.hr,score:G.score,stg:G.stg,ended:G.ended}),
