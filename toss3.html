@@ -121,7 +121,11 @@ function proj(X,Y,Z){const dx=X-CAM.x,dy=Y-CAM.y,dz=Z-CAM.z,zc=Math.max(.05,-dy*
 const TH=.78,TW=.62,TZ0=-.9,TZ1=1.72,WZ=2.9;          // Tischhöhe, halbe Breite, Tischanfang/-ende, Wand
 const MOUTH={Y:1.0,Z:2.15},MR=.165;                       // Mund (nach oben offen) und Radius der Öffnung
 const START={X:0,Y:.9,Z:.25};                           // Maultasche liegt auf dem Teller
-const GRAV=6.93,VY=4.245,VZ=1.583,KW=.8,KZ=.45,AIMK=1;       // feste Wurfkraft wie bei Paper Toss, nur die Richtung zählt
+const GRAV=9.81,VY=4.245,VZ=1.583,KW=1.5,KZ=1.2,KZH=.6,AIMK=1;
+// Abwurf: fester Winkel, Kraft = Geschwindigkeit. Werte mit Simulations-Tool abgestimmt (siehe tune.py)
+const TH0=40*Math.PI/180,V0=3.0,V1=6.0,ZF=-.08,HRX=.17,HRY=.13,HRD=.17;
+function launch(pct,a){const v=V0+pct*(V1-V0),vh=v*Math.cos(TH0);return{vx:vh*Math.sin(a),vy:v*Math.sin(TH0),vz:vh*Math.cos(a)}}
+function windAz(){return G.wz*(G.wz>0?KZ:KZH)}       // feste Wurfkraft wie bei Paper Toss, nur die Richtung zählt
 const MUG={X:-.42,Z:1.3,slosh:0};
 
 /* ============ Bildschirm ============ */
@@ -398,15 +402,20 @@ function resetBags(){for(const k in BAGS)delete BAGS[k]}
 function mkGuest(type){return{type,X:0,x:0,t:0,open:1,blink:0,blinkT:rnd(1,4),chew:0,sad:0,shake:0,bonk:0,cam:0,camT:9,sayT:rnd(3,6),enter:0,leaving:false,lk:{x:0,y:-1},target:true}}
 function mouthPos(g){return{X:g.x+(g.cx||0),Y:MOUTH.Y,Z:MOUTH.Z+(g.cz||0)}}
 function frauOpen(g){return g.type==='frau'?((g.t%3.6)<2.1?1:.05):1}
-function reachOf(){return .17*Math.max(0,1-G.score/6)}            // je mehr Treffer, desto weniger kommt er entgegen
-function predict(o){let X=o.X,Y=o.Y,Z=o.Z,vx=o.vx,vy=o.vy,vz=o.vz,h=1/240,t=0;    // gleiche Physik, ohne Kollisionen
-  for(let i=0;i<2400;i++){const pY=Y;vx+=G.w*KW*h;vz+=G.wz*KZ*h;vy-=GRAV*h;X+=vx*h;Y+=vy*h;Z+=vz*h;t+=h;if(pY>=MOUTH.Y&&Y<MOUTH.Y&&vy<0)return{X,Z,t};if(Y<0)break}return null}
+function reachOf(){return 0}            // je mehr Treffer, desto weniger kommt er entgegen
+function mouthHit(pX,pY,pZ,X,Y,Z,vy,mx){                         // Trefferregel, identisch in Spiel und Vorhersage
+  const mz=MOUTH.Z;
+  if(pY>=MOUTH.Y&&Y<MOUTH.Y&&vy<0){const f=(pY-MOUTH.Y)/(pY-Y),x=pX+(X-pX)*f,z=pZ+(Z-pZ)*f;if(Math.hypot(x-mx,z-mz)<HRD)return{X:x,Y:MOUTH.Y,Z:z}}
+  if(pZ<mz+ZF&&Z>=mz+ZF){const f=(mz+ZF-pZ)/(Z-pZ),x=pX+(X-pX)*f,y=pY+(Y-pY)*f;if(Math.abs(x-mx)<HRX&&Math.abs(y-MOUTH.Y)<HRY)return{X:x,Y:y,Z:mz+ZF}}
+  return null}
+function predict(o){let X=o.X,Y=o.Y,Z=o.Z,vx=o.vx,vy=o.vy,vz=o.vz,h=1/240,t=0;const mx=guest?guest.x:0;    // gleiche Physik, ohne Kollisionen
+  for(let i=0;i<2400;i++){const pX=X,pY=Y,pZ=Z;vx+=G.w*KW*h;vz+=windAz()*h;vy-=GRAV*h;X+=vx*h;Y+=vy*h;Z+=vz*h;t+=h;
+    const m=mouthHit(pX,pY,pZ,X,Y,Z,vy,mx);if(m)return{X:m.X,Y:m.Y,Z:m.Z,t,hit:true};
+    if(Z>=MOUTH.Z+ZF)return{X,Y,Z,t,hit:false,dy:Y-MOUTH.Y};if(Y<TH)break}return null}
 function guestTrack(g,tf){                                          // deterministisch aus der Flugzeit
   const P=G.pred;if(!P)return;
-  const reach=reachOf(),dx=P.X-g.x,dz=P.Z-MOUTH.Z,d=Math.hypot(dx,dz),R=MR*TY[g.type].ms;
-  const f=ease(clamp(tf/(P.t*.85),0,1)),sc=d>0?Math.min(1,reach/d):0;
-  g.cx=dx*sc*f;g.cz=clamp(dz*sc*f,-.15,.15);
-  g.hope=Math.max(0,d-reach)<R+.22;
+  g.cx=0;g.cz=0;
+  g.hope=P.hit||(Math.abs(P.X-g.x)<HRX+.15&&Math.abs(P.Y-MOUTH.Y)<HRY+.15);
   g.open=g.hope?clamp((tf-(P.t-.75))/.45,.08,1)*frauOpen(g):.03;
 }
 function drawBody(gu,T){
@@ -619,8 +628,8 @@ $('best1').textContent=G.best;
 function guestIdx(){return Math.min(3,Math.floor(G.score/5))}
 function windMax(){return Math.min(4.5+LVL*.1,2+G.score*.25+LVL*.2)}
 function nextThrow(){
-  const m=G.throws===0?rnd(.4,1.2):rnd(.1,windMax());const th=G.throws===0?(Math.random()<.5?1:-1)*rnd(1.2,1.9):rnd(-Math.PI,Math.PI);G.wm=Math.round(m*100)/100;G.w=G.wm*Math.sin(th);G.wz=G.wm*Math.cos(th)*(Math.cos(th)<0?.6:1);G.fanSide=G.w>=0?-1:1;
-  const r=Math.random(),kind=r<.72?'m':r<.83?'b':r<.93?'s':'z';
+  const m=G.throws===0?rnd(.4,1.2):rnd(.1,windMax());const th=G.throws===0?(Math.random()<.5?1:-1)*rnd(1.2,1.9):rnd(-Math.PI,Math.PI);G.wm=Math.round(m*100)/100;G.w=G.wm*Math.sin(th);G.wz=G.wm*Math.cos(th);G.fanSide=G.w>=0?-1:1;
+  const r=Math.random(),kind=r<.74?'m':r<.88?'b':'z';
   obj={kind,X:START.X,Y:START.Y,Z:START.Z,vx:0,vy:0,vz:0,rot:0,vr:0,tum:0,vt:0,state:'ready',pop:0,seed:(Math.random()*999)|0};
   if(kind!=='m')floater(KIND[kind].name,450,960,'#ffe3a0',26);
   setHum();
@@ -697,11 +706,11 @@ cv.addEventListener('pointermove',e=>{if(!drag)return;const p=toL(e);drag.x=p.x;
 function release(){
   if(!drag)return;const P=pullOf(drag);drag=null;
   if(P.ok&&obj&&obj.state==='ready'){
-    const a=P.a,pw=P.pw;G.aim=a;G.pow=pw;
-    Object.assign(obj,{tf:0,near:false,state:'fly',vx:VZ*pw*Math.tan(a)*AIMK,vy:VY*pw,vz:VZ*pw,vr:KIND[obj.kind].vr*(a<0?-1:1),vt:rnd(4,8)});
-    G.pred=predict(obj);G.predLeft=G.pred&&guest?Math.max(0,Math.hypot(G.pred.X-guest.x,G.pred.Z-MOUTH.Z)-reachOf()):9;
+    const a=P.a;G.aim=a;G.pow=P.pct;const L=launch(P.pct,a);
+    Object.assign(obj,{tf:0,near:false,state:'fly',vx:L.vx,vy:L.vy,vz:L.vz,vr:KIND[obj.kind].vr*(a<0?-1:1),vt:rnd(4,8)});
+    G.pred=predict(obj);G.predLeft=G.pred&&G.pred.hit?0:9;
     G.throws++;sfx.whoosh();obj.sq=-.32;obj.sqv=0;obj.trail=[];
-    {const T=guest?TY[guest.type]:null,R=T?MR*T.ms:MR,pl=G.predLeft;G.slow=!RM&&!!G.pred&&((pl>R*.55&&pl<R*1.5)||(pl<=R*.55&&Math.random()<.3))}
+    G.slow=!RM&&!!(G.pred&&G.pred.hit)&&Math.random()<.25;
   }
 }
 cv.addEventListener('pointerup',release);cv.addEventListener('pointercancel',release);
@@ -771,27 +780,17 @@ function slide(o,h){const sp=Math.hypot(o.vx,o.vz);o.sl+=h;o.tum+=o.vt*h;o.vt*=M
 function step(o,h){
   if(o.state==='slide')return slide(o,h);
   const pX=o.X,pY=o.Y,pZ=o.Z,rb=KIND[o.kind].w*.4;
-  o.vx+=G.w*KW*h;o.vz+=G.wz*KZ*h;o.vy-=GRAV*h;o.X+=o.vx*h;o.Y+=o.vy*h;o.Z+=o.vz*h;o.rot+=o.vr*h;o.tum+=o.vt*h;
+  o.vx+=G.w*KW*h;o.vz+=windAz()*h;o.vy-=GRAV*h;o.X+=o.vx*h;o.Y+=o.vy*h;o.Z+=o.vz*h;o.rot+=o.vr*h;o.tum+=o.vt*h;
   const g=guest;o.tf=(o.tf||0)+h;
   if(g&&g.enter>.95&&!g.leaving){
     if(G.pred)guestTrack(g,o.tf);
     const T=TY[g.type],m=mouthPos(g),R=MR*T.ms;
-    if(pY>=m.Y&&o.Y<m.Y&&o.vy<0){
-      const f=(pY-m.Y)/(pY-o.Y),X=pX+(o.X-pX)*f,Z=pZ+(o.Z-pZ)*f,d=Math.hypot(X-m.X,Z-m.Z);
-      if(g.open>.4&&!(g.chew>0)&&d<R-rb*.35){onHit(X,m.Y,Z);return true}
-      if(d<R+rb*.75){
-        const nx=(X-m.X)/(d||1),nz=(Z-m.Z)/(d||1),inward=d<R&&g.open>.4;
-        o.X=X;o.Z=Z;o.Y=m.Y+.005;o.vy=Math.abs(o.vy)*.36;
-        const sp=inward?-.55:.9;o.vx=nx*sp+o.vx*.25;o.vz=nz*sp+o.vz*.25;
-        o.near=true;G.pred=null;o.sqv=(o.sqv||0)+10;sfx.boing();g.bonk=.35;if(!inward&&Math.random()<.5)say(g,'Mmpf!',1);
-        const p=proj(X,m.Y,Z);burst(p.x,p.y,6,'drop',{min:40,max:160});return false;
-      }
-    }
+    {const hm=mouthHit(pX,pY,pZ,o.X,o.Y,o.Z,o.vy,m.X);if(hm&&!(g.chew>0)){onHit(hm.X,hm.Y,hm.Z);return true}}
     // Kopf (Kugel unter dem Mund)
-    const hx=m.X,hy=m.Y-.15,hz=m.Z+.07,hr=.23,dx=o.X-hx,dy=o.Y-hy,dz=o.Z-hz,dd=Math.hypot(dx,dy,dz);
-    if(dd<hr+rb&&o.Y<m.Y){const nx=dx/dd,ny=dy/dd,nz=dz/dd,vn=o.vx*nx+o.vy*ny+o.vz*nz;
-      if(vn<0){G.pred=null;o.vx-=1.55*vn*nx;o.vy-=1.55*vn*ny;o.vz-=1.55*vn*nz;o.vx*=.7;o.vz*=.7;o.X=hx+nx*(hr+rb);o.Y=hy+ny*(hr+rb);o.Z=hz+nz*(hr+rb);
-        g.bonk=.6;g.hsv=(g.hsv||0)-7;G.hs=.05;o.sqv=(o.sqv||0)+14;sfx.boing();if(Math.random()<.6)say(g,draw('bonk',BONK),1.2);G.shake=5;const p=proj(o.X,o.Y,o.Z);burst(p.x,p.y,8,'drop',{min:60,max:220})}}
+    for(const [hy,hr,below] of[[m.Y-.2,.2,1],[m.Y+.24,.15,0]]){const hx=m.X,hz=m.Z+.06,dx=o.X-hx,dy=o.Y-hy,dz=o.Z-hz,dd=Math.hypot(dx,dy,dz);
+    if(dd<hr+rb*.6&&(below?o.Y<m.Y-HRY*.6:o.Y>m.Y+HRY*.6)){const nx=dx/dd,ny=dy/dd,nz=dz/dd,vn=o.vx*nx+o.vy*ny+o.vz*nz;
+      if(vn<0){G.pred=null;o.vx-=1.55*vn*nx;o.vy-=1.55*vn*ny;o.vz-=1.55*vn*nz;o.vx*=.7;o.vz*=.7;o.X=hx+nx*(hr+rb*.6);o.Y=hy+ny*(hr+rb*.6);o.Z=hz+nz*(hr+rb*.6);
+        g.bonk=.6;g.hsv=(g.hsv||0)-7;G.hs=.05;o.sqv=(o.sqv||0)+14;sfx.boing();if(Math.random()<.6)say(g,draw('bonk',BONK),1.2);G.shake=5;const p=proj(o.X,o.Y,o.Z);burst(p.x,p.y,8,'drop',{min:60,max:220})}}}
   }
   if(Math.abs(o.X-MUG.X)<.06&&Math.abs(o.Z-MUG.Z)<.06&&o.Y<TH+.19&&pY>=TH+.19){
     const p=proj(MUG.X,TH+.19,MUG.Z);MUG.slosh=1;sfx.platsch();sfx.klonk();
@@ -1021,7 +1020,7 @@ function render(){
     const bp=proj(START.X,START.Y,START.Z);
     if(P&&P.ok){
       // angedeutete Wurfkurve: nur der Anfang, ohne Wind
-      const o={X:START.X,Y:START.Y,Z:START.Z,vx:VZ*P.pw*Math.tan(P.a)*AIMK,vy:VY*P.pw,vz:VZ*P.pw};let prev=null;
+      const o=Object.assign({X:START.X,Y:START.Y,Z:START.Z},launch(P.pct,P.a));let prev=null;
       {ctx.lineCap='round';const pts=[];let L=0,pr=null;for(let t=.03;t<1.2&&L<235;t+=.004){const q=proj(o.X+o.vx*t,o.Y+o.vy*t-GRAV*t*t/2,o.Z+o.vz*t);if(pr)L+=Math.hypot(q.x-pr.x,q.y-pr.y);pts.push({x:q.x,y:q.y,L});pr=q}
         for(let d=0;d<5;d++){const a0=d*47,a1=a0+24,seg=pts.filter(p=>p.L>=a0&&p.L<=a1);if(seg.length<2)continue;const f=1-d/6;
           for(const [c,lw] of[[`rgba(30,10,0,${.35*f})`,10*f+3],[`rgba(255,250,235,${.85*f})`,6*f+2]]){ctx.strokeStyle=c;ctx.lineWidth=lw;ctx.beginPath();seg.forEach((p,k)=>k?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke()}}}
@@ -1061,7 +1060,9 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   update(gdt,dt);render();requestAnimationFrame(frame)}
 window.__aim=()=>{let best=null;for(let ddy=-60;ddy>=-600;ddy-=6)for(let dx=-400;dx<=400;dx+=3){const ddx=dx;const a=aimOf(ddx,ddy),pw=powOf(ddx,ddy);const o={X:START.X,Y:START.Y,Z:START.Z,vx:VZ*pw*Math.tan(a)*AIMK,vy:VY*pw,vz:VZ*pw};const r=predict(o);if(!r||!guest)continue;const e=Math.hypot(r.X-guest.x,r.Z-MOUTH.Z);if(!best||e<best.e)best={e,dx:ddx*S,dy:ddy*S}}return best};
 window.__throw=(vx,vy,vz)=>{if(!obj||obj.state!=='ready')return 0;Object.assign(obj,{tf:0,state:'fly',vx,vy,vz,vr:3,vt:6,sq:-.3,sqv:0,trail:[]});G.pred=predict(obj);G.predLeft=9;G.slow=false;return 1};
-window.__need=(wx,wz)=>{const sw=G.w,sz=G.wz;G.w=wx;G.wz=wz;let best=null;for(let pc=.06;pc<=1;pc+=.005)for(let a=-1.1;a<=1.1;a+=.005){const pw=.55+pc*.85,o={X:START.X,Y:START.Y,Z:START.Z,vx:VZ*pw*Math.tan(a),vy:VY*pw,vz:VZ*pw},r=predict(o);if(!r)continue;const e=Math.hypot(r.X,r.Z-MOUTH.Z);if(!best||e<best.e)best={e,pc:Math.round(pc*100),a:+a.toFixed(2)}}G.w=sw;G.wz=sz;return best};
+window.__need=(wx,wz)=>{const sw=G.w,sz=G.wz;G.w=wx;G.wz=wz;let best=null;for(let a=-90;a<=90;a++){const ok=[];for(let p=0;p<=100;p++){const o=Object.assign({X:START.X,Y:START.Y,Z:START.Z},launch(p/100,a*Math.PI/180));const r=predict(o);if(r&&r.hit)ok.push(p)}if(ok.length&&(!best||ok.length>best.n))best={aim:a,n:ok.length,pmin:ok[0],pmax:ok[ok.length-1]}}G.w=sw;G.wz=sz;return best};
+window.__throwPA=(pct,ad)=>{if(!obj||obj.state!=='ready'||!guest||guest.enter<.95)return null;const a=ad*Math.PI/180,L=launch(pct,a);Object.assign(obj,{tf:0,near:false,state:'fly',vx:L.vx,vy:L.vy,vz:L.vz,vr:3,vt:6,trail:[]});G.pred=predict(obj);G.predLeft=G.pred&&G.pred.hit?0:9;G.slow=false;G.throws++;return {pred:!!(G.pred&&G.pred.hit),w:G.w,wz:G.wz}};
+window.__st=()=>({st:obj&&obj.state,en:guest?guest.enter:0,w:G.w,wz:G.wz,score:G.score});window.__left=()=>{G.left=999;G.ended=false};
 window.__dbg=()=>{const b=proj(START.X,START.Y,START.Z),r=cv.getBoundingClientRect();return{S,px:r.left+OX+b.x*S,py:r.top+OY+b.y*S,score:G.score,total:G.total,st:obj&&obj.state,w:G.w,ts:G.ts}};
 window.__dbg=()=>{const b=proj(START.X,START.Y,START.Z),r=cv.getBoundingClientRect();return{S,px:r.left+OX+b.x*S,py:r.top+OY+b.y*S,score:G.score,total:G.total,st:obj&&obj.state,w:G.w}};
 addEventListener('resize',resize);
