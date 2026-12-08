@@ -386,7 +386,8 @@ const SPRUCH_MISS=[
  'Bei dem Bauantrag hilft nicht mal eine Ausnahmegenehmigung.',
  'Dein Wurf ist illegaler als ein Schwarzbau.'
 ];
-const SPRUCH_NEAR=['Knapp daneben ist auch vorbei, du Low Performer.','Fast. Aber halt nur fast. LOL.','Knapp! Ausnutzung trotzdem bei 1,02.','Fast! Do fehlt grad no a bissle Auflagertiefe.','Haarscharf. Wie a Bewehrungsstoß ohne Übergreifungslänge.'];
+const SPRUCH_NEAR=['Knapp daneben ist auch vorbei, du Low Performer.','Fast. Aber halt nur fast. LOL.','Knapp! Ausnutzung trotzdem bei 1,02.','Fast! Do fehlt grad no a bissle Auflagertiefe.'];
+const SPRUCH_ANGRY=['WAS MACHEN SACHEN?!','HIER WILLST DU 80 TONNEN DRAUF ABSTELLEN?!'];
 /* Spruch-Stapel: jede Liste wird gemischt und komplett durchgespielt, bevor sich etwas wiederholt */
 const BAGS={};function shuf(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function draw(key,list){let b=BAGS[key];if(!b||!b.length){const last=b&&b.last;b=shuf(list);if(b.length>1&&b[0]===last)b.push(b.shift());BAGS[key]=b}const v=b.shift();b.last=v;return v}
@@ -700,8 +701,8 @@ function miss(o){
   G.score=0;const g=guest;
   if(g){const near=o&&(o.near||G.predLeft<MR*TY[g.type].ms+.1);
     if(near){g.sad=2.6;say(g,draw('near',SPRUCH_NEAR))}
-    else{const m=pick(['laugh','angry','sad','laugh','angry']);if(m==='laugh'){g.laugh=2.6;const p=proj(g.x,MOUTH.Y,MOUTH.Z);floater('Hahaha!',p.x+70,p.y-40,'#fff',26)}else if(m==='angry'){g.angry=2.6;g.shake=.8}else g.sad=2.6;
-      say(g,draw('miss',SPRUCH_MISS))}}
+    else{const m=pick(['laugh','angry','sad','laugh','angry']);if(m==='laugh'){g.laugh=2.6;const p=proj(g.x,MOUTH.Y,MOUTH.Z);floater('Hahaha!',p.x+70,p.y-40,'#fff',26)}else if(m==='angry'){g.angry=2.6;g.shake=1.2}else g.sad=2.6;
+      say(g,m==='angry'&&Math.random()<.6?draw('angry',SPRUCH_ANGRY):draw('miss',SPRUCH_MISS))}}
   floater('Daneben!',450,760,'#fff',34);
   setTimeout(()=>{if(G.state==='play')setGuestFor(0)},1500);hud();
 }
