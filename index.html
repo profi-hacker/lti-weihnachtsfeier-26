@@ -77,8 +77,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 .tk .no{background:var(--priBg);color:#fff;padding:10px 12px;display:flex;flex-direction:column;justify-content:center;flex:none;width:86px}
 .tk .no small{font-size:11px;color:#ecd79e;font-weight:600}
 .tk .no b{font:700 17px 'Space Grotesk',sans-serif;white-space:nowrap}
-.tk .rt{flex:1;display:grid;grid-template-columns:auto minmax(14px,1fr) auto;align-items:start;gap:10px;padding:10px 14px}
-.tk .rt i{border-top:2px dashed var(--line);margin-top:14px}
+.tk .rt{flex:1;display:grid;grid-template-columns:auto minmax(14px,1fr) auto;align-items:center;gap:10px;padding:12px 14px}
+.tk .rt i{border-top:2px dashed var(--line)}
+.stg{all:unset;cursor:pointer;-webkit-tap-highlight-color:transparent}.stg:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:3px}
 .st b{display:block;font:700 21px 'Space Grotesk',sans-serif;color:var(--pri);white-space:nowrap}
 .st span{display:block;font-size:13px;color:var(--mute);white-space:nowrap;line-height:1.3}
 .st small{display:block;font-size:12px;color:var(--mute);opacity:.8;white-space:nowrap}
@@ -164,11 +165,11 @@ const secret=[
 {t:"Abend",h:"Gemeinsames Abendessen"}];
 const D={
 mo:{label:"Montag, 14. Dezember",items:[
-{t:"07:29",h:"Zugfahrt nach Stuttgart",tk:["Zug","ICE 1279","07:29","Hamburg Hbf","12:39","Stuttgart Hbf, Gleis 6"]},
+{t:"07:29",h:"Zugfahrt nach Stuttgart",hx:'Zugfahrt nach <button type="button" class="stg" id="stg">Stuttgart</button>',tk:["Zug","ICE 1279","07:29","Hamburg Hbf","12:39","Stuttgart Hbf"]},
 {secret:1},
 {t:"Nacht",h:"Übernachtung",p:"Motel One Stuttgart-Hauptbahnhof, Kriegsbergstraße 32, 70174 Stuttgart. Inklusive Frühstück.",n:1}]},
 di:{label:"Dienstag, 15. Dezember",items:[
-{t:"09:23",h:"Rückfahrt Kendra und Dominik",tk:["Zug","ICE 1272","09:23","Stuttgart Hbf, Gleis 10","14:33","Hamburg Hbf"]},
+{t:"09:23",h:"Rückfahrt Kendra und Dominik",tk:["Zug","ICE 1272","09:23","Stuttgart Hbf","14:33","Hamburg Hbf"]},
 {t:"Vormittag",h:"Alle anderen: Fahrt nach Güglingen-Eibensbach"},
 {t:"12:00",h:"Beginn Layher Statiker-Forum, erster Tag",p:"Ochsenbacher Str. 56, 74363 Güglingen-Eibensbach"},
 {t:"Nacht",h:"Übernachtung",p:"Hotel & Restaurant Herzogskelter, Deutscher Hof 1, 74363 Güglingen. Inklusive Frühstück.",n:1}]},
@@ -178,7 +179,7 @@ mi:{label:"Mittwoch, 16. Dezember",items:[
 const lockSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
 const stn=t=>{const p=String(t).split(', ');return `<span>${esc(p[0])}</span>`+(p[1]?`<small>${esc(p[1])}</small>`:'');};
 const ticket=a=>`<div class="tk" data-train="${a[0]==="Zug"?1:0}"><div class="no"><small>${a[0]}</small><b>${a[1]}</b></div><div class="rt"><div class="st"><b>${a[2]}</b>${stn(a[3])}</div><i></i><div class="st r"><b>${a[4]}</b>${stn(a[5])}</div></div></div>`;
-const item=(i,cls)=>`<li class="${i.n?"night ":""}${cls||""}"><div class="t">${esc(i.t)}</div><h3>${esc(i.h)}</h3>${i.p?`<p>${esc(i.p)}</p>`:""}${i.tk?ticket(i.tk):""}${i.bag?`<div class="note"><b>Gepäck pro Person:</b> 1 kleines Handgepäck, max. 40 × 30 × 25 cm, und 1 großes Handgepäck, max. 55 × 40 × 23 cm und 8 kg (z. B. Trolley)</div>`:""}</li>`;
+const item=(i,cls)=>`<li class="${i.n?"night ":""}${cls||""}"><div class="t">${esc(i.t)}</div><h3>${i.hx||esc(i.h)}</h3>${i.p?`<p>${esc(i.p)}</p>`:""}${i.tk?ticket(i.tk):""}${i.bag?`<div class="note"><b>Gepäck pro Person:</b> 1 kleines Handgepäck, max. 40 × 30 × 25 cm, und 1 großes Handgepäck, max. 55 × 40 × 23 cm und 8 kg (z. B. Trolley)</div>`:""}</li>`;
 const lockBlock=`<li class="lock"><div class="t">Ab 12:00</div><div class="cd" id="cd" role="button" tabindex="0" aria-label="Countdown bis zur Freischaltung"><canvas id="snow"></canvas>
 <div class="tag">${lockSvg}Streng geheim</div><h3>Das Programm wird freigeschaltet in</h3>
 <div class="clock"><div class="u"><div class="dg" id="dd"></div><small>Tage</small></div><div class="u"><div class="dg" id="hh"></div><small>Stunden</small></div><div class="u"><div class="dg" id="mm"></div><small>Minuten</small></div><div class="u"><div class="dg" id="ss"></div><small>Sekunden</small></div></div>
@@ -218,7 +219,7 @@ drawFx();requestAnimationFrame(loop);};
 
 const fx=document.getElementById("fx"),fc=fx.getContext("2d");let parts=[];
 const fxSize=()=>{const d=devicePixelRatio||1;fx.width=innerWidth*d;fx.height=innerHeight*d;fc.setTransform(d,0,0,d,0,0);};fxSize();addEventListener("resize",fxSize);
-const burst=(n,x,y)=>{if(reduce)return;x=x??innerWidth/2;y=y??innerHeight/3;const cols=["#d4ae55","#f3dc9c","#ffffff","#3f5f58","#8fb5ab"];for(let i=0;i<n;i++){const a=Math.random()*6.28,s=Math.random()*7+3;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-4,l:90,c:cols[i%5],r:Math.random()*3+2,star:i%4===0});}};
+const burst=(n,x,y,up=-4)=>{if(reduce)return;x=x??innerWidth/2;y=y??innerHeight/3;const cols=["#d4ae55","#f3dc9c","#ffffff","#3f5f58","#8fb5ab"];for(let i=0;i<n;i++){const a=Math.random()*6.28,s=Math.random()*7+3;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s+up,l:90,c:cols[i%5],r:Math.random()*3+2,star:i%4===0});}};
 const star=(x,y,r)=>{fc.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,rr=i%2?r/2.3:r;fc.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr);}fc.fill();};
 const drawFx=()=>{fc.clearRect(0,0,innerWidth,innerHeight);parts=parts.filter(p=>p.l-->0);for(const p of parts){p.vy+=0.18;p.vx*=0.985;p.x+=p.vx;p.y+=p.vy;fc.globalAlpha=Math.min(1,p.l/40);fc.fillStyle=p.c;p.star?star(p.x,p.y,p.r*1.8):fc.fillRect(p.x,p.y,p.r,p.r*1.6);}fc.globalAlpha=1;};
 
@@ -235,26 +236,54 @@ const FACTS=[
 ["Hinweis","Zum Abendessen kommt das Fleisch von weit her und landet auf einem heißen Stein."],
 ["Hinweis","Am frühen Abend wird es warm, von innen. Ein Heißgetränk könnte dabei helfen."],
 ["Hinweis","Schaut am frühen Abend mal nach oben. Mehr verraten wir nicht."]];
-let got=0;try{got=+localStorage.getItem("lti-sneak")||0}catch(e){}
-const saveGot=()=>{try{localStorage.setItem("lti-sneak",got)}catch(e){}};
+const SCHWABEN=[
+["Schwaben-Wissen","Das Auto? 1886 in Baden-Württemberg erfunden, von Daimler in Cannstatt und Benz in Mannheim. Der Rest der Republik ist bis dahin halt gelaufen."],
+["Schwaben-Wissen","Den Kunststoffdübel hat Artur Fischer aus dem Schwarzwald erfunden. Ohne Schwaben würde in Hamburg kein einziges Regal hängen."],
+["Schwaben-Wissen","Kehrwoche: In Stuttgart wird das Treppenhaus nach Plan geputzt. In Hamburg wartet man, bis der Regen das erledigt."],
+["Stuttgart-Wissen","Nach Budapest hat Stuttgart die größten Mineralwasservorkommen Europas. In Stuttgart sprudelt's aus dem Boden, in Hamburg tropft's vom Himmel."],
+["Schwaben-Wissen","Schaffe, schaffe, Häusle baue. Der Schwabe baut sein Haus selbst und rechnet die Statik nebenher im Kopf nach. Zur Sicherheit zweimal."],
+["Schwaben-Wissen","Wir können alles. Außer Hochdeutsch. Und mal ehrlich: Hochdeutsch wird völlig überschätzt."],
+["Schwaben-Wissen","Maultaschen heißen auch Herrgottsbscheißerle, weil man darin in der Fastenzeit das Fleisch versteckt. Sparen und schummeln in einem: schwäbische Ingenieurskunst."],
+["Schwaben-Wissen","Ein Schwabe wirft nichts weg. Alufolie wird glattgestrichen, gefaltet und für Weihnachten 2031 aufgehoben."],
+["Stuttgart-Wissen","Stuttgart hat über 400 Stäffele. Hamburger nennen das Treppe und brauchen nach der dritten eine Pause und ein Fischbrötchen."],
+["Schwaben-Wissen","Die schwäbische Hausfrau ist offizielles Vorbild für solide Haushaltspolitik. Sogar Angela Merkel hat sie zitiert. Von der Hamburger Hausfrau hat man das noch nie gehört."],
+["Schwaben-Wissen","Spätzle werden von Hand geschabt. Wer sie aus der Tüte kauft, wird beim Bäcker ab sofort nicht mehr gegrüßt."],
+["Schwaben-Wissen","Das höchste schwäbische Lob lautet: „Net gschimpft isch globt gnug.“ Mehr Lob gibt es nicht. Nie. Freu dich einfach still."],
+["Stuttgart-Wissen","Porsche, Mercedes, Bosch: alles aus der Region Stuttgart. Im Grunde fährt die ganze Republik schwäbisch, sie gibt es nur nicht zu."],
+["Schwaben-Wissen","Ein Schwabe zahlt nie zu viel. Er verhandelt auf dem Flohmarkt auch um die 50 Cent für die Tüte. Und gewinnt."],
+["Stuttgart-Wissen","Ein Viertele Trollinger ist in Stuttgart kein Alkohol, sondern ein Grundnahrungsmittel. Steht so sinngemäß in jeder Besenwirtschaft."],
+["Stuttgart-Wissen","Am Stuttgarter Bahnhof wird seit 2010 gebaut. Nicht weil es nicht klappt, sondern weil Gründlichkeit eben dauert. Gut Ding will Weile haben."]];
+const GAMES={
+ toss:{facts:FACTS,key:"lti-sneak",url:(l,n)=>`toss.html#l=${l}&n=${n}&auto=1`,need:l=>Math.min(12,5+Math.floor(l*0.6)),
+  intro:(g)=>`<h2>Maultaschen-Toss</h2><p>Wisch die Maultasche nach oben in den offenen Mund vom Gast. Der Ventilator bläst sie zur Seite. Triff ${g.need(g.lvl())} Mal in 60 Sekunden, dann gibt es einen Hinweis.</p>`,
+  done:`<h2>Alles freigespielt</h2><p>Du kennst jetzt alle Hinweise. Der Rest bleibt bis Montag geheim.</p>`,
+  win:["Respekt, das hätte ein Schwabe nicht besser gemacht.","Sauber! Da wär sogar die Oma stolz.","Des hosch guad gmacht!"],title:"Sneak Preview!",next:"Nächsten Hinweis erspielen",unit:"Hinweisen",lose:n=>`Ein Schwabe gibt nicht auf, er probiert's nochmal.`},
+ brezel:{facts:SCHWABEN,key:"lti-schwaben",url:(l)=>`brezel.html#l=${l}`,need:l=>15+Math.floor(l/3),
+  intro:(g)=>`<h2>Grüß Gott!</h2><p>Du willst also wissen, warum die Schwaben besser sind als der Rest der Republik? Gute Frage. Aber umsonst gibt's das nicht, ein Schwabe schenkt nix her.</p><p>Schieß Brezeln, Mützen und HEB-Träger ab. Hol ${g.need(g.lvl())} Punkte in 25 Sekunden, dann verraten wir dir eine der schwäbischen Wahrheiten.</p>`,
+  done:`<h2>Jetzt weißt du's</h2><p>Du kennst alle Gründe, warum die Schwaben besser sind. Bitte nicht weitersagen, sonst wollen alle herziehen.</p>`,
+  win:["Net schlecht. Für einen Nicht-Schwaben.","Ned gschimpft isch globt gnug.","Do legsch di nieder!"],title:"Schwäbische Wahrheit",next:"Nächste Wahrheit erspielen",unit:"Wahrheiten",lose:()=>`Des war nix. Aber ein Schwabe gibt nicht auf, der probiert's so lange, bis es billiger wird.`}};
+let gCur=null;
+const gotOf=g=>{try{return +localStorage.getItem(g.key)||0}catch(e){return 0}};
+const setGot=(g,v)=>{try{localStorage.setItem(g.key,v)}catch(e){}};
+for(const k in GAMES){const g=GAMES[k];g.lvl=()=>Math.min(gotOf(g),g.facts.length-1);}
+let got=gotOf(GAMES.toss);
 const G=document.getElementById("game"),gp=document.getElementById("gp"),gf=document.getElementById("gf"),gh=document.getElementById("ghud");
 const factHtml=f=>`<div class="fact"><small>${esc(f[0])}</small>${esc(f[1])}</div>`;
-const listHtml=()=>got?`<ul class="got">${FACTS.slice(0,got).map(f=>`<li><small>${esc(f[0])}</small>${esc(f[1])}</li>`).join("")}</ul>`:"";
+const listHtml=g=>{const n=gotOf(g);return n?`<ul class="got">${g.facts.slice(0,n).map(f=>`<li><small>${esc(f[0])}</small>${esc(f[1])}</li>`).join("")}</ul>`:""};
 const panel=h=>{gf.hidden=true;gf.src="about:blank";gh.hidden=false;gp.innerHTML=h;gp.hidden=false;const b=gp.querySelector("[data-go]");if(b)b.addEventListener("click",startGame);};
-const lvl=()=>Math.min(got,FACTS.length-1);
-const need=()=>Math.min(12,5+Math.floor(lvl()*0.6));
-const intro=()=>{if(got>=FACTS.length){panel(`<h2>Alles freigespielt</h2><p>Du kennst jetzt alle ${FACTS.length} Hinweise. Der Rest bleibt bis Montag geheim.</p>${listHtml()}<button class="sneak" data-go>Trotzdem nochmal spielen</button>`);return;}
-panel(`<h2>Maultaschen-Toss</h2><p>Wisch die Maultasche nach oben in den offenen Mund vom Gast. Der Ventilator bläst sie zur Seite. Triff ${need()} Mal in 60 Sekunden, dann gibt es einen Hinweis.</p><p style="color:var(--gold);font-weight:600">Level ${got+1} · ${got} von ${FACTS.length} Hinweisen freigespielt</p>${listHtml()}<button class="sneak" data-go>Los geht's</button>`);};
-const openGame=()=>{G.hidden=false;intro();};
-const closeGame=()=>{G.hidden=true;gf.src="about:blank";gf.hidden=true;updSneak();};
+const intro=()=>{const g=gCur,n=gotOf(g);if(n>=g.facts.length){panel(`${g.done}${listHtml(g)}<button class="sneak" data-go>Trotzdem nochmal spielen</button>`);return;}
+panel(`${g.intro(g)}<p style="color:var(--gold);font-weight:600">Level ${n+1} · ${n} von ${g.facts.length} ${g.unit} freigespielt</p>${listHtml(g)}<button class="sneak" data-go>Los geht's</button>`);};
+const openGame=(k)=>{gCur=GAMES[k||"toss"];G.hidden=false;intro();};
+const closeGame=()=>{G.hidden=true;gf.src="about:blank";gf.hidden=true;got=gotOf(GAMES.toss);updSneak();};
 document.getElementById("gx").addEventListener("click",closeGame);
 addEventListener("keydown",e=>{if(e.key==="Escape"&&!G.hidden)closeGame();});
-function startGame(){gp.hidden=true;gh.hidden=true;gf.hidden=false;gf.src=`toss.html#l=${lvl()}&n=${need()}&auto=1`;setTimeout(()=>{try{gf.focus()}catch(e){}},300);}
+function startGame(){const g=gCur;gp.hidden=true;gh.hidden=true;gf.hidden=false;gf.src=g.url(g.lvl(),g.need(g.lvl()));setTimeout(()=>{try{gf.focus()}catch(e){}},300);}
 addEventListener("message",e=>{if(e.source!==gf.contentWindow||!e.data||!e.data.lti)return;const t=e.data.type;if(t==="close")closeGame();else if(t==="win")endGame(true,e.data.total);else if(t==="lose")endGame(false,e.data.total);});
-function endGame(win,total){if(win){const f=FACTS[Math.min(got,FACTS.length-1)];if(got<FACTS.length){got++;saveGot();}burst(140);
-panel(`<h2>Sneak Preview!</h2><p>${["Respekt, das hätte ein Schwabe nicht besser gemacht.","Sauber! Da wär sogar die Oma stolz.","Des hosch guad gmacht!"][got%3]}</p>${factHtml(f)}<p style="color:var(--gold);font-weight:600">${got} von ${FACTS.length} Hinweisen</p>${got<FACTS.length?`<button class="sneak" data-go>Nächsten Hinweis erspielen</button>`:""}`);}
-else panel(`<h2>Zeit um</h2><p>${total||0} von ${need()} Treffern. Ein Schwabe gibt nicht auf, er probiert's nochmal.</p><button class="sneak" data-go>Nochmal</button>`);}
+function endGame(win,total){const g=gCur;let n=gotOf(g);if(win){const f=g.facts[Math.min(n,g.facts.length-1)];if(n<g.facts.length){n++;setGot(g,n);}burst(140);
+panel(`<h2>${g.title}</h2><p>${g.win[n%g.win.length]}</p>${factHtml(f)}<p style="color:var(--gold);font-weight:600">${n} von ${g.facts.length} ${g.unit}</p>${n<g.facts.length?`<button class="sneak" data-go>${g.next}</button>`:""}`);}
+else panel(`<h2>Zeit um</h2><p>${total||0} von ${g.need(g.lvl())} Punkten. ${g.lose()}</p><button class="sneak" data-go>Nochmal</button>`);}
 const updSneak=()=>{const n=document.getElementById("sneakN");if(n)n.textContent=got?`${got}/${FACTS.length}`:"";};
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#stg")){e.preventDefault();openGame("brezel");}});
 
 const bind=()=>{
 initSnow();prev.dd=prev.hh=prev.mm=prev.ss=undefined;tick();updSneak();
@@ -265,7 +294,7 @@ cd.addEventListener("click",snow);
 cd.addEventListener("keydown",e=>{if(e.target===cd&&(e.key==="Enter"||e.key===" ")){e.preventDefault();snow();}});}
 document.querySelectorAll('.tk[data-train="1"]').forEach(t=>t.addEventListener("click",taps(()=>{const tr=document.getElementById("train");tr.classList.remove("go");void tr.offsetWidth;tr.classList.add("go");toast("Bitte einsteigen und Türen schließen!");},3)));
 };
-document.getElementById("logo").addEventListener("click",taps(()=>{const l=document.getElementById("logo");l.classList.remove("shake");void l.offsetWidth;l.classList.add("shake");const r=l.getBoundingClientRect();burst(70,r.left+r.width*0.9,r.top+8);if(Math.random()<.6){const who=Math.random()<.5?"lukas":"simon",ex=["freude","auslachen","mund-weit","neutral","blinzeln"][Math.floor(Math.random()*5)],pk=document.getElementById("peek"),pi=document.getElementById("peekImg");pi.src=`kopf-${who}-${ex}.webp`;pk.classList.remove("on");void pk.offsetWidth;setTimeout(()=>pk.classList.add("on"),250);toast(who==="lukas"?"Huch, Lukas schaut vorbei!":"Huch, Simon schaut vorbei!");}else toast("Ho ho ho! Die Mütze bleibt auf.");},5));
+document.getElementById("logo").addEventListener("click",taps(()=>{const l=document.getElementById("logo");l.classList.remove("shake");void l.offsetWidth;l.classList.add("shake");const r=l.getBoundingClientRect();burst(80,Math.min(innerWidth-60,Math.max(60,r.left+r.width*0.6)),r.bottom+18,-1);if(Math.random()<.6){const who=Math.random()<.5?"lukas":"simon",ex=["freude","auslachen","mund-weit","neutral","blinzeln"][Math.floor(Math.random()*5)],pk=document.getElementById("peek"),pi=document.getElementById("peekImg");pi.src=`kopf-${who}-${ex}.webp`;pk.classList.remove("on");void pk.offsetWidth;setTimeout(()=>pk.classList.add("on"),250);toast(who==="lukas"?"Huch, Lukas schaut vorbei!":"Huch, Simon schaut vorbei!");}else toast("Ho ho ho! Die Mütze bleibt auf.");},5));
 
 render(false);
 setInterval(tick,1000);
