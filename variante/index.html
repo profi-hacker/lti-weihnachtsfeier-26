@@ -37,10 +37,16 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 .logo img{display:block;height:34px;width:auto}
 .logo .lw{display:block}
 .logo.shake{animation:shake .6s}
+.logo-wrap{position:relative;width:max-content;margin:0 0 14px auto}
+.logo-wrap .logo{margin:0}
+.peek{position:absolute;right:100%;bottom:-2px;width:58px;height:64px;overflow:hidden;pointer-events:none}
+.peek img{position:absolute;right:0;bottom:0;width:40px;height:auto;transform:translateX(110%) rotate(0deg);transform-origin:100% 100%;filter:drop-shadow(0 3px 6px #0008)}
+.peek.on img{animation:peek 2.8s cubic-bezier(.34,1.4,.64,1) both}
+@keyframes peek{0%{transform:translateX(110%) rotate(0)}16%{transform:translateX(-6%) rotate(-14deg)}28%{transform:translateX(0) rotate(-8deg)}40%{transform:translateX(-4%) rotate(-12deg)}72%{transform:translateX(-4%) rotate(-12deg)}82%{transform:translateX(-10%) rotate(-18deg)}100%{transform:translateX(110%) rotate(0)}}
 @keyframes shake{20%{transform:rotate(-8deg)}40%{transform:rotate(7deg)}60%{transform:rotate(-5deg)}80%{transform:rotate(3deg)}}
 </style>
 <header class="top">
-<button class="logo" id="logo" aria-label="Logo"><img class="lw" src="logo-weiss.png" alt="Lüning &amp; Tabarelli Ingenieure"></button>
+<div class="logo-wrap"><div class="peek" id="peek" aria-hidden="true"><img id="peekImg" src="kopf-simon-freude.webp" alt=""></div><button class="logo" id="logo" aria-label="Logo"><img class="lw" src="logo-weiss.png" alt="Lüning &amp; Tabarelli Ingenieure"></button></div>
 <h1>Weihnachtsfeier 2026</h1><p>Stuttgart und Güglingen · 14. bis 16. Dezember</p>
 </header>
 
@@ -218,19 +224,16 @@ const drawFx=()=>{fc.clearRect(0,0,innerWidth,innerHeight);parts=parts.filter(p=
 
 const FACTS=[
 ["Hinweis","Am Nachmittag besichtigen wir den ersten seiner Art. Weltweit."],
-["Schwaben-Wissen","Das Auto? 1886 in Baden-Württemberg erfunden, von Gottlieb Daimler in Cannstatt und Carl Benz in Mannheim. Gern geschehen."],
 ["Hinweis","Mittags essen wir bei dem Imbiss, der Stuttgart schon versorgte, lange bevor McDonald's nach Deutschland kam."],
-["Stuttgart-Wissen","Nach Budapest hat Stuttgart die größten Mineralwasservorkommen Europas. Hamburg hat Regen."],
 ["Hinweis","Am frühen Abend erwartet uns eine Tradition, die es schon seit über 330 Jahren gibt."],
-["Schwaben-Wissen","Die Kehrwoche ist keine Pflicht, sondern Kulturgut. Wer sie vergisst, wird nie wieder gegrüßt."],
 ["Hinweis","Es geht hoch hinaus. Aber vorher geht es tief hinunter."],
-["Schwaben-Wissen","Den Kunststoffdübel hat Artur Fischer aus dem Schwarzwald erfunden. Ohne Schwaben hielte in Hamburg kein einziges Regal."],
-["Hinweis","Das Bauwerk wurde zum Vorbild für viele seiner Art auf der ganzen Welt."],
-["Schwaben-Wissen","Wir können alles. Außer Hochdeutsch. Müssen wir aber auch nicht."],
-["Hinweis","217 Meter. Mehr sagen wir nicht."],
-["Stuttgart-Wissen","Stuttgart hat über 400 Stäffele. Hamburger nennen das Treppe und sind nach der dritten außer Atem."],
 ["Hinweis","Beim Abendessen wird es heiß. Sehr heiß. Und es gibt Fleisch."],
-["Schwaben-Wissen","Maultaschen heißen auch Herrgottsbscheißerle. In der Fastenzeit versteckt man darin das Fleisch vor dem Herrgott."],
+["Hinweis","Das Bauwerk wurde zum Vorbild für viele seiner Art auf der ganzen Welt."],
+["Hinweis","Für den Nachmittag gilt: Schwindelfrei ist von Vorteil."],
+["Hinweis","Mittags gibt es Kult. Den Laden gibt es seit über 60 Jahren."],
+["Hinweis","217 Meter. Mehr sagen wir nicht."],
+["Hinweis","Zum Abendessen kommt das Fleisch von weit her und landet auf einem heißen Stein."],
+["Hinweis","Am frühen Abend wird es warm, von innen. Ein Heißgetränk könnte dabei helfen."],
 ["Hinweis","Schaut am frühen Abend mal nach oben. Mehr verraten wir nicht."]];
 let got=0;try{got=+localStorage.getItem("lti-sneak")||0}catch(e){}
 const saveGot=()=>{try{localStorage.setItem("lti-sneak",got)}catch(e){}};
@@ -262,7 +265,7 @@ cd.addEventListener("click",snow);
 cd.addEventListener("keydown",e=>{if(e.target===cd&&(e.key==="Enter"||e.key===" ")){e.preventDefault();snow();}});}
 document.querySelectorAll('.tk[data-train="1"]').forEach(t=>t.addEventListener("click",taps(()=>{const tr=document.getElementById("train");tr.classList.remove("go");void tr.offsetWidth;tr.classList.add("go");toast("Bitte einsteigen und Türen schließen!");},3)));
 };
-document.getElementById("logo").addEventListener("click",taps(()=>{const l=document.getElementById("logo");l.classList.remove("shake");void l.offsetWidth;l.classList.add("shake");const r=l.getBoundingClientRect();burst(70,r.left+r.width*0.9,r.top+8);toast("Ho ho ho! Die Mütze bleibt auf.");},5));
+document.getElementById("logo").addEventListener("click",taps(()=>{const l=document.getElementById("logo");l.classList.remove("shake");void l.offsetWidth;l.classList.add("shake");const r=l.getBoundingClientRect();burst(70,r.left+r.width*0.9,r.top+8);if(Math.random()<.6){const who=Math.random()<.5?"lukas":"simon",ex=["freude","auslachen","mund-weit","neutral","blinzeln"][Math.floor(Math.random()*5)],pk=document.getElementById("peek"),pi=document.getElementById("peekImg");pi.src=`kopf-${who}-${ex}.webp`;pk.classList.remove("on");void pk.offsetWidth;setTimeout(()=>pk.classList.add("on"),250);toast(who==="lukas"?"Huch, Lukas schaut vorbei!":"Huch, Simon schaut vorbei!");}else toast("Ho ho ho! Die Mütze bleibt auf.");},5));
 
 render(false);
 setInterval(tick,1000);
