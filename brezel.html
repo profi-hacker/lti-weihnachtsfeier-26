@@ -76,15 +76,16 @@ const KINDS=[["brezel",34,1],["hat",14,1],["cane",14,1],["heb",14,2],["lti",8,3]
 const pickKind=()=>{let t=Math.random()*KINDS.reduce((a,k)=>a+k[1],0);for(const k of KINDS){t-=k[1];if(t<=0)return k;}return KINDS[0];};
 const brezel={title:"Brezel-Jagd",
 intro:l=>`Schieß Brezeln ab und alles, was sonst noch so vorbeifliegt.`,
+LV(){return Math.min(S.l,15)},
 start(l){S={l,left:25,need:15+Math.floor(l/5),score:0,b:[],cr:[],sp:0,el:0};},
-spawn(){const fromL=Math.random()<.5,pr=S.el/25,lv=1+S.l*0.05+pr*pr*1.4,kd=pickKind();const tier=S.score>=10?1.55:S.score>=5?1.3:1,lv2=(1.1+Math.min(S.l,10)*0.02+pr*0.25)*tier,r=(kd[0]==="lti"?30:kd[0]==="face"?36:32+Math.random()*10)*(1-Math.min(S.l,10)*0.006)*(1-pr*0.1);
+spawn(){const fromL=Math.random()<.5,pr=S.el/25,lv=1+S.l*0.05+pr*pr*1.4,kd=pickKind();const tier=S.score>=10?1.55:S.score>=5?1.3:1,lv2=(1.1+this.LV()*0.035+pr*0.45)*tier,r=(kd[0]==="lti"?30:kd[0]==="face"?36:32+Math.random()*10)*(1-this.LV()*0.012)*(1-pr*0.1);
 S.b.push({k:kd[0],pts:kd[2],face:kd[0]==="face"?(Math.random()<.5?"lukas":"simon")+"-"+FX[Math.floor(Math.random()*FX.length)]:null,tier,x:fromL?-60:W()+60,y:H()*(0.42+Math.random()*0.45),vx:(fromL?1:-1)*(130+Math.random()*150)*lv2,vy:-(190+Math.random()*230)*Math.sqrt(lv2)*Math.sqrt(tier),r,rot:(Math.random()-.5)*.8,vr:(Math.random()-.5)*(3+pr*5)*tier});},
-step(dt){S.left-=dt;S.el+=dt;S.sp-=dt;const pr=S.el/25;if(S.sp<=0){this.spawn();if(pr>0.5&&Math.random()<pr*0.5)this.spawn();const tier=S.score>=10?1.55:S.score>=5?1.3:1;S.sp=(Math.max(.25,.6-Math.min(S.l,10)*.006-pr*0.2)+Math.random()*.3)/tier;}
+step(dt){S.left-=dt;S.el+=dt;S.sp-=dt;const pr=S.el/25;if(S.sp<=0){this.spawn();if(pr>0.5&&Math.random()<pr*0.5)this.spawn();const tier=S.score>=10?1.55:S.score>=5?1.3:1;S.sp=(Math.max(.2,.6-this.LV()*.012-pr*0.25)+Math.random()*.3)/tier;}
 if(S.score>=5&&!S.w1){S.w1=1;say("Schneller!");}if(S.score>=10&&!S.w2){S.w2=1;say("Noch schneller!");}
 for(const b of S.b){b.vy+=210*dt*b.tier*(1+pr*0.3);b.x+=b.vx*dt;b.y+=b.vy*dt;b.rot+=b.vr*dt;drawObj(b);}
 S.b=S.b.filter(b=>!b.dead&&b.y<H()+100&&b.x>-100&&b.x<W()+100);crumbsStep();
 if(S.score>=S.need)return"win";if(S.left<=0)return"lose";},
-down(x,y){for(let i=S.b.length-1;i>=0;i--){const b=S.b[i];if(Math.hypot(b.x-x,b.y-y)<b.r*1.25){b.dead=true;S.score+=b.pts;
+down(x,y){for(let i=S.b.length-1;i>=0;i--){const b=S.b[i];if(Math.hypot(b.x-x,b.y-y)<b.r*(1.25-Math.min(S.l,15)*.015)){b.dead=true;S.score+=b.pts;
 const cols={brezel:["#93501d","#fff","#ecc68d"],face:["#d4ae55","#fff","#f3dc9c"],hat:["#c8102e","#fff"],cane:["#d21f35","#fff"],heb:["#8d989d","#d7dde0","#f3dc9c"],lti:["#526d68","#d4ae55","#fff"]}[b.k];
 crumbs(b.x,b.y,cols,18);if(b.pts>=3)burst(24,b.x,b.y);pop(x,y,"+"+b.pts);if(b.k==="heb")say("Wallah!");if(b.k==="lti")say("Bester Arbeitgeber!");if(b.k==="face")say(FSAY[Math.floor(Math.random()*FSAY.length)]);return;}}},
 hud:()=>[`Zeit ${Math.max(0,Math.ceil(S.left))}`,`${S.score} / ${S.need} Punkte`]};

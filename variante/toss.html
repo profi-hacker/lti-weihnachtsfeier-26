@@ -620,7 +620,7 @@ function guestIdx(){return Math.min(3,Math.floor(G.score/5))}
 function windMax(){return Math.min(4.5+LVL*.1,2+G.score*.25+LVL*.2)}
 function nextThrow(){
   const m=windMax();let w=G.throws===0?rnd(.4,1.2):rnd(.1,m);if(Math.random()<.5)w=-w;G.w=Math.round(w*100)/100;G.fanSide=G.w>=0?-1:1;
-  const r=Math.random(),kind=r<.72?'m':r<.83?'b':r<.93?'s':'z';
+  const r=Math.random(),kind=r<.8?'m':'b';
   obj={kind,X:START.X,Y:START.Y,Z:START.Z,vx:0,vy:0,vz:0,rot:0,vr:0,tum:0,vt:0,state:'ready',pop:0,seed:(Math.random()*999)|0};
   if(kind!=='m')floater(KIND[kind].name,450,960,'#ffe3a0',26);
   setHum();

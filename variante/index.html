@@ -163,8 +163,12 @@ body.quake{animation:quake .5s}
 
 <script>
 {
+/* Neue Version erkennen: lädt version.txt ohne Cache, bei Abweichung Seite neu laden (wichtig für die Home-Bildschirm-App) */
+const BUILD="1796769562";
+const chkVer=()=>{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():null).then(v=>{v=(v||"").trim();if(v&&v!==BUILD){try{if(sessionStorage.getItem("lti-rl")===v)return;sessionStorage.setItem("lti-rl",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{})};
+chkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden)chkVer()});
 /* Fernreset: Zahl erhöhen und pushen, dann wird bei allen der Spielstand gelöscht */
-const RESET=1;try{if(localStorage.getItem("lti-reset")!==String(RESET)){Object.keys(localStorage).filter(k=>k.startsWith("lti-")||k.startsWith("ord-v1-")).forEach(k=>localStorage.removeItem(k));localStorage.setItem("lti-reset",String(RESET));}}catch(e){}
+const RESET=2;try{if(localStorage.getItem("lti-reset")!==String(RESET)){Object.keys(localStorage).filter(k=>k.startsWith("lti-")||k.startsWith("ord-v1-")).forEach(k=>localStorage.removeItem(k));localStorage.setItem("lti-reset",String(RESET));}}catch(e){}
 const REVEAL=new Date("2026-12-14T12:00:00"),START=new Date("2026-12-07T23:00:00");
 const preview=location.hash==="#vorschau",TEST=location.hash==="#test";
 const OFF=TEST?(REVEAL-Date.now()-10000):0,NOW=()=>new Date(Date.now()+OFF);
@@ -267,11 +271,11 @@ const SCHWABEN=[
 ["Schwaben-Wissen","Der Teddybär kommt von Steiff aus Giengen. Selbst beim Kuscheln haben wir die Nase vorn."],
 ["Schwaben-Wissen","Wir können alles. Außer Hochdeutsch. Und mal ehrlich: Hochdeutsch wird völlig überschätzt."]];
 const GAMES={
- toss:{facts:FACTS,key:"lti-sneak",shuffle:1,url:(l,n)=>`toss.html#l=${l}&n=${n}&auto=1`,need:l=>Math.min(12,5+Math.floor(l*0.6)),
+ toss:{facts:FACTS,key:"lti-sneak",shuffle:1,url:(l,n)=>`toss.html?v=${BUILD}#l=${l}&n=${n}&auto=1`,need:l=>Math.min(12,5+Math.floor(l*0.6)),
   intro:(g)=>`<h2>Maultaschen-Toss</h2><p>Wisch die Maultasche nach oben in den offenen Mund vom Gast. Der Ventilator bläst sie zur Seite. Triff ${g.need(g.lvl())} Mal in 60 Sekunden, dann gibt es einen Hinweis.</p>`,
   done:`<h2>Alles freigespielt</h2><p>Du kennst jetzt alle Hinweise. Der Rest bleibt bis Montag geheim.</p>`,
   win:["Respekt, das hätte ein Schwabe nicht besser gemacht.","Sauber! Da wär sogar die Oma stolz.","Des hosch guad gmacht!"],title:"Sneak Preview!",next:"Nächsten Hinweis erspielen",unit:"Hinweisen",lose:n=>`Ein Schwabe gibt nicht auf, er probiert's nochmal.`},
- brezel:{facts:SCHWABEN,key:"lti-schwaben",url:(l)=>`brezel.html#l=${l}`,need:l=>15+Math.floor(l/5),
+ brezel:{facts:SCHWABEN,key:"lti-schwaben",url:(l)=>`brezel.html?v=${BUILD}#l=${l}`,need:l=>15+Math.floor(l/5),
   intro:(g)=>`<h2>Grüß Gott!</h2><p>Du willst also wissen, warum die Schwaben besser sind als der Rest der Republik? Gute Frage. Aber umsonst gibt's das nicht, ein Schwabe schenkt nix her.</p><p>Schieß Brezeln ab und alles, was sonst noch so vorbeifliegt. Hol ${g.need(g.lvl())} Punkte in 25 Sekunden, dann verraten wir dir eine der schwäbischen Wahrheiten. Und Obacht, es wird schnell.</p>`,
   done:`<h2>Jetzt weißt du's</h2><p>Du kennst alle Gründe, warum die Schwaben besser sind. Bitte nicht weitersagen, sonst wollen alle herziehen.</p>`,
   win:["Net schlecht. Für einen Nicht-Schwaben.","Ned gschimpft isch globt gnug.","Do legsch di nieder!"],title:"Schwäbische Wahrheit",next:"Nächste Wahrheit erspielen",unit:"Wahrheiten",lose:()=>`Des war nix. Aber ein Schwabe gibt nicht auf, der probiert's so lange, bis es billiger wird.`}};
