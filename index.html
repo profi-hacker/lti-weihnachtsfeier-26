@@ -271,7 +271,7 @@ const GAMES={
   intro:(g)=>`<h2>Maultaschen-Toss</h2><p>Wisch die Maultasche nach oben in den offenen Mund vom Gast. Der Ventilator bläst sie zur Seite. Triff ${g.need(g.lvl())} Mal in 60 Sekunden, dann gibt es einen Hinweis.</p>`,
   done:`<h2>Alles freigespielt</h2><p>Du kennst jetzt alle Hinweise. Der Rest bleibt bis Montag geheim.</p>`,
   win:["Respekt, das hätte ein Schwabe nicht besser gemacht.","Sauber! Da wär sogar die Oma stolz.","Des hosch guad gmacht!"],title:"Sneak Preview!",next:"Nächsten Hinweis erspielen",unit:"Hinweisen",lose:n=>`Ein Schwabe gibt nicht auf, er probiert's nochmal.`},
- brezel:{facts:SCHWABEN,key:"lti-schwaben",url:(l)=>`brezel.html#l=${l}`,need:l=>15+Math.floor(l/3),
+ brezel:{facts:SCHWABEN,key:"lti-schwaben",url:(l)=>`brezel.html#l=${l}`,need:l=>15+Math.floor(l/5),
   intro:(g)=>`<h2>Grüß Gott!</h2><p>Du willst also wissen, warum die Schwaben besser sind als der Rest der Republik? Gute Frage. Aber umsonst gibt's das nicht, ein Schwabe schenkt nix her.</p><p>Schieß Brezeln ab und alles, was sonst noch so vorbeifliegt. Hol ${g.need(g.lvl())} Punkte in 25 Sekunden, dann verraten wir dir eine der schwäbischen Wahrheiten. Und Obacht, es wird schnell.</p>`,
   done:`<h2>Jetzt weißt du's</h2><p>Du kennst alle Gründe, warum die Schwaben besser sind. Bitte nicht weitersagen, sonst wollen alle herziehen.</p>`,
   win:["Net schlecht. Für einen Nicht-Schwaben.","Ned gschimpft isch globt gnug.","Do legsch di nieder!"],title:"Schwäbische Wahrheit",next:"Nächste Wahrheit erspielen",unit:"Wahrheiten",lose:()=>`Des war nix. Aber ein Schwabe gibt nicht auf, der probiert's so lange, bis es billiger wird.`}};
