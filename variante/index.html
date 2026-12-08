@@ -228,14 +228,13 @@ const FACTS=[
 ["Hinweis","Mittags essen wir bei dem Imbiss, der Stuttgart schon versorgte, lange bevor McDonald's nach Deutschland kam."],
 ["Hinweis","Am frühen Abend erwartet uns eine Tradition, die es schon seit über 330 Jahren gibt."],
 ["Hinweis","Es geht hoch hinaus. Aber vorher geht es tief hinunter."],
-["Hinweis","Beim Abendessen wird es heiß. Sehr heiß. Und es gibt Fleisch."],
+["Hinweis","Beim Abendessen wird es heiß. 450 Grad, um genau zu sein."],
 ["Hinweis","Das Bauwerk wurde zum Vorbild für viele seiner Art auf der ganzen Welt."],
 ["Hinweis","Für den Nachmittag gilt: Schwindelfrei ist von Vorteil."],
 ["Hinweis","Mittags gibt es Kult. Den Laden gibt es seit über 60 Jahren."],
 ["Hinweis","217 Meter. Mehr sagen wir nicht."],
-["Hinweis","Zum Abendessen kommt das Fleisch von weit her und landet auf einem heißen Stein."],
-["Hinweis","Am frühen Abend wird es warm, von innen. Ein Heißgetränk könnte dabei helfen."],
-["Hinweis","Schaut am frühen Abend mal nach oben. Mehr verraten wir nicht."]];
+["Hinweis","Am frühen Abend wird es warm, von innen."],
+["Hinweis","Am frühen Abend lohnt sich der Blick nach oben. Dort oben ist mehr los als unten an den Ständen."]];
 const SCHWABEN=[
 ["Schwaben-Wissen","Das Auto? 1886 in Baden-Württemberg erfunden, von Daimler in Cannstatt und Benz in Mannheim. Der Rest der Republik ist bis dahin halt gelaufen."],
 ["Schwaben-Wissen","Den Kunststoffdübel hat Artur Fischer aus dem Schwarzwald erfunden. Ohne Schwaben würde in Hamburg kein einziges Regal hängen."],
@@ -254,7 +253,7 @@ const SCHWABEN=[
 ["Stuttgart-Wissen","Ein Viertele Trollinger ist in Stuttgart kein Alkohol, sondern ein Grundnahrungsmittel. Steht so sinngemäß in jeder Besenwirtschaft."],
 ["Stuttgart-Wissen","Am Stuttgarter Bahnhof wird seit 2010 gebaut. Nicht weil es nicht klappt, sondern weil Gründlichkeit eben dauert. Gut Ding will Weile haben."]];
 const GAMES={
- toss:{facts:FACTS,key:"lti-sneak",url:(l,n)=>`toss.html#l=${l}&n=${n}&auto=1`,need:l=>Math.min(12,5+Math.floor(l*0.6)),
+ toss:{facts:FACTS,key:"lti-sneak",shuffle:1,url:(l,n)=>`toss.html#l=${l}&n=${n}&auto=1`,need:l=>Math.min(12,5+Math.floor(l*0.6)),
   intro:(g)=>`<h2>Maultaschen-Toss</h2><p>Wisch die Maultasche nach oben in den offenen Mund vom Gast. Der Ventilator bläst sie zur Seite. Triff ${g.need(g.lvl())} Mal in 60 Sekunden, dann gibt es einen Hinweis.</p>`,
   done:`<h2>Alles freigespielt</h2><p>Du kennst jetzt alle Hinweise. Der Rest bleibt bis Montag geheim.</p>`,
   win:["Respekt, das hätte ein Schwabe nicht besser gemacht.","Sauber! Da wär sogar die Oma stolz.","Des hosch guad gmacht!"],title:"Sneak Preview!",next:"Nächsten Hinweis erspielen",unit:"Hinweisen",lose:n=>`Ein Schwabe gibt nicht auf, er probiert's nochmal.`},
@@ -265,11 +264,11 @@ const GAMES={
 let gCur=null;
 const gotOf=g=>{try{return +localStorage.getItem(g.key)||0}catch(e){return 0}};
 const setGot=(g,v)=>{try{localStorage.setItem(g.key,v)}catch(e){}};
-for(const k in GAMES){const g=GAMES[k];g.lvl=()=>Math.min(gotOf(g),g.facts.length-1);}
+for(const k in GAMES){const g=GAMES[k];g.ord=()=>{const n=g.facts.length,id=[...Array(n).keys()];if(!g.shuffle)return id;const ok="ord-v1-"+g.key;let o;try{o=JSON.parse(localStorage.getItem(ok))}catch(e){}if(!Array.isArray(o)||o.length!==n||[...o].sort((a,b)=>a-b).some((v,i)=>v!==i)){o=id;for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]];}try{localStorage.setItem(ok,JSON.stringify(o))}catch(e){}}return o;};g.fact=i=>g.facts[g.ord()[i]];g.lvl=()=>Math.min(gotOf(g),g.facts.length-1);}
 let got=gotOf(GAMES.toss);
 const G=document.getElementById("game"),gp=document.getElementById("gp"),gf=document.getElementById("gf"),gh=document.getElementById("ghud");
 const factHtml=f=>`<div class="fact"><small>${esc(f[0])}</small>${esc(f[1])}</div>`;
-const listHtml=g=>{const n=gotOf(g);return n?`<ul class="got">${g.facts.slice(0,n).map(f=>`<li><small>${esc(f[0])}</small>${esc(f[1])}</li>`).join("")}</ul>`:""};
+const listHtml=g=>{const n=gotOf(g);return n?`<ul class="got">${g.ord().slice(0,n).map(i=>g.facts[i]).map(f=>`<li><small>${esc(f[0])}</small>${esc(f[1])}</li>`).join("")}</ul>`:""};
 const panel=h=>{gf.hidden=true;gf.src="about:blank";gh.hidden=false;gp.innerHTML=h;gp.hidden=false;const b=gp.querySelector("[data-go]");if(b)b.addEventListener("click",startGame);};
 const intro=()=>{const g=gCur,n=gotOf(g);if(n>=g.facts.length){panel(`${g.done}${listHtml(g)}<button class="sneak" data-go>Trotzdem nochmal spielen</button>`);return;}
 panel(`${g.intro(g)}<p style="color:var(--gold);font-weight:600">Level ${n+1} · ${n} von ${g.facts.length} ${g.unit} freigespielt</p>${listHtml(g)}<button class="sneak" data-go>Los geht's</button>`);};
@@ -279,7 +278,7 @@ document.getElementById("gx").addEventListener("click",closeGame);
 addEventListener("keydown",e=>{if(e.key==="Escape"&&!G.hidden)closeGame();});
 function startGame(){const g=gCur;gp.hidden=true;gh.hidden=true;gf.hidden=false;gf.src=g.url(g.lvl(),g.need(g.lvl()));setTimeout(()=>{try{gf.focus()}catch(e){}},300);}
 addEventListener("message",e=>{if(e.source!==gf.contentWindow||!e.data||!e.data.lti)return;const t=e.data.type;if(t==="close")closeGame();else if(t==="win")endGame(true,e.data.total);else if(t==="lose")endGame(false,e.data.total);});
-function endGame(win,total){const g=gCur;let n=gotOf(g);if(win){const f=g.facts[Math.min(n,g.facts.length-1)];if(n<g.facts.length){n++;setGot(g,n);}burst(140);
+function endGame(win,total){const g=gCur;let n=gotOf(g);if(win){const f=g.fact(Math.min(n,g.facts.length-1));if(n<g.facts.length){n++;setGot(g,n);}burst(140);
 panel(`<h2>${g.title}</h2><p>${g.win[n%g.win.length]}</p>${factHtml(f)}<p style="color:var(--gold);font-weight:600">${n} von ${g.facts.length} ${g.unit}</p>${n<g.facts.length?`<button class="sneak" data-go>${g.next}</button>`:""}`);}
 else panel(`<h2>Zeit um</h2><p>${total||0} von ${g.need(g.lvl())} Punkten. ${g.lose()}</p><button class="sneak" data-go>Nochmal</button>`);}
 const updSneak=()=>{const n=document.getElementById("sneakN");if(n)n.textContent=got?`${got}/${FACTS.length}`:"";};
