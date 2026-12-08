@@ -339,6 +339,10 @@ function drawFG(g){
 
 /* ============ Gäste: zurückgelehnt, Kopf im Nacken, Mund nach oben offen ============ */
 const TY={
+  lukas:{photo:{s:.321,mx:129.8,my:376.1},name:'Lukas',skin:'#f2c4a2',ms:1.08,body:['#27324d','#141b2e'],nose:'#e59b86',eye:'#4f86b8',shirt:'#fbfbf8',hair:'#4a3322',
+    hits:['Sauber nachgewiesen!','Des passt, Kollege!','Statisch einwandfrei!','Noch oine, dann zurück an d’Statik!']},
+  simon:{photo:{s:.289,mx:205.2,my:408.7},name:'Simon',skin:'#eab38e',ms:1.1,body:['#2e5450','#1a3330'],nose:'#df917a',eye:'#5a3a22',shirt:'#c9d7ea',hair:'#33241a',beard:'#3a2a1e',
+    hits:['Hajo, so isch’s recht!','Wie dahoim in Stuagart!','Des hosch guad gmacht!','Do legsch di nieder!']},
   opa:{name:'Dr Stammtisch-Opa',skin:'#f0bf98',ms:1.15,body:['#76805f','#4b5540'],nose:'#e08a78',eye:'#5a7fa8',
     hits:['Hajo, so isch’s recht!','Wie früher!','Mmmh, wie bei dr Oma!','Noch oine!','Do legsch di nieder!']},
   frau:{name:'D’Hausfrau',skin:'#f3c7a6',ms:.95,body:['#6189c7','#3f63a0'],nose:'#e7a08a',eye:'#6a4a2a',
@@ -349,12 +353,20 @@ const TY={
     hits:['Für mei Wiederwahl!','Des wird subventioniert!','Im Namen der Gemeinde: guat!']}
 };
 
-const GUEST_ORDER=['opa','frau','tourist','bm'];
-const LVNAME={opa:'Dr Stammtisch-Opa',frau:'D’Hausfrau',tourist:'Dr Tourist',bm:'Dr Herr Bürgermeister'};
-const GENERAL_HITS=['Hajo, so isch’s recht!','Noch oine!','Sauber nachgewiesen!','Klassische On-Point-Bemessung! Ausnutzung 1,0.','Lastabtrag einwandfrei!','Des hält. Do brauchsch koin Prüfer.'];
+let HOST='lukas';try{const last=localStorage.getItem('lti-host');HOST=last?(last==='lukas'?'simon':'lukas'):(Math.random()<.5?'lukas':'simon');localStorage.setItem('lti-host',HOST)}catch(e){HOST=Math.random()<.5?'lukas':'simon'}
+const GUEST_ORDER=[HOST,'frau','tourist','bm'];
+const LVNAME={lukas:'Dr Lukas',simon:'Dr Simon',opa:'Dr Stammtisch-Opa',frau:'D’Hausfrau',tourist:'Dr Tourist',bm:'Dr Herr Bürgermeister'};
+const GENERAL_HITS=['Bomboclat, wallahi!','Stabil!','Stabil, Bruder!','Wallahi, rein da!','Ehrenmann!','Läuft bei dir!','Krass, voll reingemacht!','Hajo, so isch’s recht!','Noch oine!','Sauber nachgewiesen!','Klassische On-Point-Bemessung! Ausnutzung 1,0.','Lastabtrag einwandfrei!','Des hält. Do brauchsch koin Prüfer.'];
 const BONK=['Aua!','Hoppla!','Ja spinnsch?','Obacht!'];
 const SAD=['Ach du liabs Herrgöttle…','Schad drum.','Des war nix.'];
 const SPRUCH_MISS=[
+ 'Hallo du Low Performer!',
+ 'ROFL! Ich lach mich weg.',
+ 'LOL. Einfach nur LOL.',
+ 'OMG, was war das denn?',
+ 'Das war jetzt nicht so stabil.',
+ 'Low Performer am Stammtisch, Respekt.',
+ 'Epic Fail!',
  'Wenn du so Statik machsch wie du wirfsch, wärsch besser Architekt worde.',
  'Für deine Flugbahn hat nicht mal Euler eine Knickfigur.',
  'Henrici zeichnet besser als du wirfst!',
@@ -374,7 +386,7 @@ const SPRUCH_MISS=[
  'Bei dem Bauantrag hilft nicht mal eine Ausnahmegenehmigung.',
  'Dein Wurf ist illegaler als ein Schwarzbau.'
 ];
-const SPRUCH_NEAR=['Knapp! Ausnutzung trotzdem bei 1,02.','Fast! Do fehlt grad no a bissle Auflagertiefe.','Haarscharf. Wie a Bewehrungsstoß ohne Übergreifungslänge.'];
+const SPRUCH_NEAR=['Knapp daneben ist auch vorbei, du Low Performer.','Fast. Aber halt nur fast. LOL.','Knapp! Ausnutzung trotzdem bei 1,02.','Fast! Do fehlt grad no a bissle Auflagertiefe.','Haarscharf. Wie a Bewehrungsstoß ohne Übergreifungslänge.'];
 /* Spruch-Stapel: jede Liste wird gemischt und komplett durchgespielt, bevor sich etwas wiederholt */
 const BAGS={};function shuf(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function draw(key,list){let b=BAGS[key];if(!b||!b.length){const last=b&&b.last;b=shuf(list);if(b.length>1&&b[0]===last)b.push(b.shift());BAGS[key]=b}const v=b.shift();b.last=v;return v}
@@ -401,7 +413,13 @@ function drawBody(gu,T){
   strokeFill(ctx,lin(ctx,0,94,0,320,[c[0],c[1]]));
   ctx.save();ctx.clip(torso);
   ctx.fillStyle=lin(ctx,-170,0,170,0,['rgba(0,0,0,.25)','rgba(255,255,255,.08)','rgba(0,0,0,0)','rgba(0,0,0,.3)']);ctx.fillRect(-180,90,360,240);
-  if(gu.type==='opa'||gu.type==='bm'){
+  if(gu.type==='lukas'||gu.type==='simon'){
+    ctx.beginPath();ctx.moveTo(-36,94);ctx.lineTo(0,165);ctx.lineTo(36,94);ctx.closePath();strokeFill(ctx,T.shirt,2.5);
+    for(const s of[-1,1]){ctx.beginPath();ctx.moveTo(s*6,100);ctx.lineTo(s*34,92);ctx.lineTo(s*26,126);ctx.closePath();strokeFill(ctx,T.shirt,2.2)}
+    if(gu.type==='simon')for(const s of[-1,1]){ell(ctx,s*22,118,2.5,2.5);ctx.fillStyle='#f4f4f0';ctx.fill()}
+    for(const s of[-1,1]){ctx.beginPath();ctx.moveTo(s*40,94);ctx.lineTo(s*3,200);ctx.lineTo(s*34,206);ctx.lineTo(s*24,150);ctx.lineTo(s*62,132);ctx.lineTo(s*82,104);ctx.closePath();strokeFill(ctx,shade(T.body[0],.08),2.5)}
+    ell(ctx,10,232,6,6);strokeFill(ctx,'#1a1a1a',1.5);ell(ctx,10,270,6,6);strokeFill(ctx,'#1a1a1a',1.5);
+  }else if(gu.type==='opa'||gu.type==='bm'){
     ctx.beginPath();ctx.moveTo(-34,94);ctx.lineTo(0,175);ctx.lineTo(34,94);ctx.closePath();strokeFill(ctx,'#f6f2ea',2.5);
     if(gu.type==='opa'){
       ctx.beginPath();ctx.moveTo(-14,104);ctx.lineTo(14,104);ctx.lineTo(4,124);ctx.lineTo(-4,124);ctx.closePath();strokeFill(ctx,'#c0342b',2.5);
@@ -449,7 +467,27 @@ function eyeUp(x,y,g,T,closed,squint){
   ctx.save();ell(ctx,x,y,11,8);ctx.clip();ell(ctx,px,py,6.5,6);ctx.fillStyle=T.eye;ctx.fill();ell(ctx,px,py,3.8,3.6);ctx.fillStyle='#1a0e06';ctx.fill();
   ell(ctx,px-2,py-2.2,1.8,1.6);ctx.fillStyle='#fff';ctx.fill();ctx.fillStyle='rgba(120,60,30,.2)';ctx.fillRect(x-12,y-9,24,4);ctx.restore();
 }
+const EXPR=['neutral','blinzeln','mund-halb','mund-weit','kauen-1','kauen-2','freude','auslachen','wuetend','traurig','aua'];
+const PHOTOS={};for(const k of['lukas','simon']){PHOTOS[k]={};for(const e of EXPR){const im=new Image();im.src='kopf-'+k+'-'+e+'.webp';PHOTOS[k][e]=im}}
+function exprOf(g){
+  if(g.bonk>0)return'aua';
+  if(g.chew>0){if(g.chew>1.08)return'mund-weit';return Math.sin(g.chew*14)>0?'kauen-1':'kauen-2'}
+  if(g.joy>0)return'freude';
+  if(g.laugh>0)return'auslachen';
+  if(g.angry>0)return'wuetend';
+  if(g.sad>0)return'traurig';
+  if(g.open>.62)return'mund-weit';
+  if(g.open>.25)return'mund-halb';
+  if(g.blink>0)return'blinzeln';
+  return'neutral';
+}
+function drawPhotoHead(g,T){
+  const set=PHOTOS[g.type],P=T.photo;let im=set[exprOf(g)];
+  if(!(im&&im.complete&&im.naturalWidth))im=set.neutral;
+  if(im&&im.complete&&im.naturalWidth)ctx.drawImage(im,-P.mx*P.s,-P.my*P.s,im.naturalWidth*P.s,im.naturalHeight*P.s);
+}
 function drawHeadUp(g,T,mrx,mry){
+  if(T.photo){drawPhotoHead(g,T);return}
   const sk=T.skin,sad=g.sad>0,bonk=g.bonk>0,ms=T.ms,angry=g.angry>0,laugh=g.laugh>0;
   // Hinterkopf/Haare hinten
   if(g.type==='frau'){ell(ctx,0,-74,30,16);strokeFill(ctx,rad(ctx,-6,-80,2,32,['#a8988a','#7a6a5c']),2.5)}
@@ -460,11 +498,17 @@ function drawHeadUp(g,T,mrx,mry){
   ctx.beginPath();ctx.arc(0,-14,48,.35,Math.PI-.35);ctx.strokeStyle=shade(sk,-.28);ctx.lineWidth=2.5;ctx.stroke();
   if(angry){ell(ctx,0,-22,56,50);ctx.fillStyle=`rgba(225,40,30,${.22*Math.min(1,g.angry)})`;ctx.fill()}
   for(const s of[-1,1]){ell(ctx,s*36,-10,16,10);ctx.fillStyle=rad(ctx,s*36,-10,1,18,['rgba(235,90,90,.5)','rgba(235,90,90,0)']);ctx.fill()}
+  if(T.beard){const bc=T.beard;
+    ctx.beginPath();ctx.moveTo(-56,-26);ctx.bezierCurveTo(-58,8,-34,34,0,36);ctx.bezierCurveTo(34,34,58,8,56,-26);ctx.bezierCurveTo(46,-6,30,4,0,4);ctx.bezierCurveTo(-30,4,-46,-6,-56,-26);ctx.closePath();
+    ctx.fillStyle=bc;ctx.fill();ctx.lineWidth=2.6;ctx.strokeStyle=OUT;ctx.stroke();
+    const rb=mul(12);ctx.strokeStyle='rgba(20,12,6,.55)';ctx.lineWidth=1.4;for(let i=0;i<46;i++){const a=rb()*Math.PI,rr=30+rb()*24,x=Math.cos(a)*rr*.95,y=Math.sin(a)*rr*.6+4;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x*1.04,y+4);ctx.stroke()}
+    ell(ctx,0,26,15,8);ctx.fillStyle='rgba(185,180,172,.85)';ctx.fill();
+    ctx.beginPath();ctx.moveTo(-26,-12);ctx.quadraticCurveTo(-12,-18,0,-14);ctx.quadraticCurveTo(12,-18,26,-12);ctx.quadraticCurveTo(14,-6,0,-8);ctx.quadraticCurveTo(-14,-6,-26,-12);ctx.closePath();ctx.fillStyle=bc;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=OUT;ctx.stroke()}
   // Augen schauen nach oben zur Maultasche
   const closed=g.blink>0||(g.chew>0&&g.chew<1.08&&Math.sin(g.chew*14)>.5);
   if(laugh){for(const s of[-1,1]){ctx.beginPath();ctx.arc(s*21,-40,9,Math.PI+.35,-.35);ctx.strokeStyle=OUT;ctx.lineWidth=3.5;ctx.lineCap='round';ctx.stroke()}}
   else{eyeUp(-21,-44,g,T,closed,bonk);eyeUp(21,-44,g,T,closed,bonk)}
-  const browC=g.type==='opa'?'#e4ddd0':g.type==='bm'?'#9a9590':g.type==='frau'?'#6a5a4a':'#2a1e14';
+  const browC=T.hair?T.hair:g.type==='opa'?'#e4ddd0':g.type==='bm'?'#9a9590':g.type==='frau'?'#6a5a4a':'#2a1e14';
   ctx.lineCap='round';
   for(const s of[-1,1]){const inner=angry?9:sad?-4:bonk?4:laugh?-3:0;ctx.beginPath();ctx.moveTo(s*10,-55+inner);ctx.quadraticCurveTo(s*21,-61,s*33,-55);ctx.strokeStyle=OUT;ctx.lineWidth=g.type==='opa'?9:6.5;ctx.stroke();ctx.strokeStyle=browC;ctx.lineWidth=g.type==='opa'?6:3.5;ctx.stroke()}
   if(g.type==='frau'||g.type==='tourist'){for(const s of[-1,1]){if(g.type==='frau'){ell(ctx,s*21,-44,15,11)}else{rr(ctx,s*21-15,-55,30,22,7)}ctx.lineWidth=3.2;ctx.strokeStyle=g.type==='frau'?'#8a3b5c':'#161616';ctx.stroke()}
@@ -498,7 +542,15 @@ function drawHeadUp(g,T,mrx,mry){
   }
   if(sad&&!(g.chew>0)&&!angry&&!laugh&&g.open<.25){ctx.beginPath();ctx.arc(0,14,16,-2.4,-.74);ctx.strokeStyle=OUT;ctx.lineWidth=3.5;ctx.stroke()}
   // Typ-Details oben (Hut, Haare, Bart)
-  if(g.type==='opa'){
+  if(T.hair){const hc=T.hair;
+    ctx.beginPath();ctx.moveTo(-58,-34);ctx.bezierCurveTo(-62,-66,-36,-84,0,-84);ctx.bezierCurveTo(36,-84,62,-66,58,-34);ctx.bezierCurveTo(52,-50,40,-62,0,-64);ctx.bezierCurveTo(-40,-62,-52,-50,-58,-34);ctx.closePath();
+    strokeFill(ctx,lin(ctx,0,-86,0,-40,[shade(hc,.18),hc,shade(hc,-.2)]),2.8);
+    if(g.type==='lukas'){ctx.beginPath();ctx.moveTo(-18,-82);ctx.quadraticCurveTo(-22,-72,-20,-62);ctx.strokeStyle=shade(hc,-.35);ctx.lineWidth=2.4;ctx.stroke();
+      ctx.beginPath();ctx.moveTo(-18,-64);ctx.quadraticCurveTo(10,-74,44,-58);ctx.quadraticCurveTo(14,-66,-18,-62);ctx.closePath();ctx.fillStyle=shade(hc,.12);ctx.fill()}
+    else{ctx.beginPath();ctx.moveTo(-30,-66);ctx.quadraticCurveTo(-6,-96,26,-78);ctx.quadraticCurveTo(8,-82,-6,-72);ctx.closePath();strokeFill(ctx,shade(hc,.1),2);
+      for(const s of[-1,1]){ctx.beginPath();ctx.moveTo(s*56,-40);ctx.quadraticCurveTo(s*60,-28,s*55,-18);ctx.strokeStyle=hc;ctx.lineWidth=7;ctx.stroke()}}
+    ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=2;for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(i*14-6,-80);ctx.quadraticCurveTo(i*14,-74,i*14+8,-66);ctx.stroke()}
+  }else if(g.type==='opa'){
     ctx.beginPath();ctx.moveTo(0,-15);ctx.bezierCurveTo(-14,-20,-34,-16,-40,-4);ctx.bezierCurveTo(-36,2,-30,-8,-22,-9);ctx.bezierCurveTo(-14,-10,-6,-11,0,-12);
     ctx.bezierCurveTo(6,-11,14,-10,22,-9);ctx.bezierCurveTo(30,-8,36,2,40,-4);ctx.bezierCurveTo(34,-16,14,-20,0,-15);ctx.closePath();
     strokeFill(ctx,lin(ctx,0,-20,0,0,['#f7f3ec','#c9c2b6']),2.4);
@@ -569,7 +621,7 @@ function setGuestFor(score,instant){
   const type=GUEST_ORDER[Math.min(3,Math.floor(score/5))];
   if(guest&&guest.type===type)return;
   if(!guest||instant){guest=mkGuest(type);guest.enter=instant?1:0;return}
-  guest.leaving=true;nextGuest=type;banner(LVNAME[type],type==='opa'?'wieder von vorn':'Nächster Gast');
+  guest.leaving=true;nextGuest=type;banner(LVNAME[type],type===GUEST_ORDER[0]?'wieder von vorn':'Nächster Gast');
 }
 function newGame(){
   resetBags();Object.assign(G,{score:0,total:0,left:TIME,ended:false,throws:0,resolveT:0,aim:0,eat:null});
@@ -727,7 +779,9 @@ function step(o,h){
 /* ============ Update ============ */
 function updGuest(g,dt){
   g.t+=dt;g.blinkT-=dt;if(g.blinkT<0){g.blink=.13;g.blinkT=rnd(2,5)}g.blink=Math.max(0,g.blink-dt);
-  for(const k of['chew','sad','shake','bonk','angry','laugh'])g[k]=Math.max(0,(g[k]||0)-dt);
+  const wasChew=(g.chew||0)>0;
+  for(const k of['chew','sad','shake','bonk','angry','laugh','joy'])g[k]=Math.max(0,(g[k]||0)-dt);
+  if(wasChew&&g.chew<=0&&TY[g.type].photo)g.joy=1.1;
   let sway=0;
   if(g.type==='frau'){g.sayT-=dt;if(g.sayT<0&&!obj?.tf&&(g.t%3.6)>2.2){say(g,'Des isch fei z’viel!',2.2);g.sayT=rnd(7,10)}}
   else if(g.type==='tourist'){sway=.16*Math.sin(g.t*1.05)}
