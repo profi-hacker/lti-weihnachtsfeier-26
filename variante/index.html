@@ -71,10 +71,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 .tk .no{background:var(--priBg);color:#fff;padding:10px 12px;display:flex;flex-direction:column;justify-content:center;flex:none;width:86px}
 .tk .no small{font-size:11px;color:#ecd79e;font-weight:600}
 .tk .no b{font:700 17px 'Space Grotesk',sans-serif;white-space:nowrap}
-.tk .rt{flex:1;display:grid;grid-template-columns:auto minmax(12px,1fr) auto;align-items:center;gap:8px;padding:10px 12px}
-.tk .rt i{border-top:2px dashed var(--line)}
+.tk .rt{flex:1;display:grid;grid-template-columns:auto minmax(14px,1fr) auto;align-items:start;gap:10px;padding:10px 14px}
+.tk .rt i{border-top:2px dashed var(--line);margin-top:14px}
 .st b{display:block;font:700 21px 'Space Grotesk',sans-serif;color:var(--pri);white-space:nowrap}
-.st span{font-size:13px;color:var(--mute)}
+.st span{display:block;font-size:13px;color:var(--mute);white-space:nowrap;line-height:1.3}
+.st small{display:block;font-size:12px;color:var(--mute);opacity:.8;white-space:nowrap}
 .st.r{text-align:right}
 .note{margin-top:8px;background:var(--card);border-radius:10px;padding:10px 12px;font-size:14px}
 </style>
@@ -169,7 +170,8 @@ mi:{label:"Mittwoch, 16. Dezember",items:[
 {t:"bis 16:00",h:"Statiker-Forum, zweiter Tag"},
 {t:"20:20",h:"Rückflug nach Hamburg",tk:["Flug","EW 7047","20:20","Flughafen Stuttgart","21:30","Hamburg"],bag:1}]}};
 const lockSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
-const ticket=a=>`<div class="tk" data-train="${a[0]==="Zug"?1:0}"><div class="no"><small>${a[0]}</small><b>${a[1]}</b></div><div class="rt"><div class="st"><b>${a[2]}</b><span>${esc(a[3])}</span></div><i></i><div class="st r"><b>${a[4]}</b><span>${esc(a[5])}</span></div></div></div>`;
+const stn=t=>{const p=String(t).split(', ');return `<span>${esc(p[0])}</span>`+(p[1]?`<small>${esc(p[1])}</small>`:'');};
+const ticket=a=>`<div class="tk" data-train="${a[0]==="Zug"?1:0}"><div class="no"><small>${a[0]}</small><b>${a[1]}</b></div><div class="rt"><div class="st"><b>${a[2]}</b>${stn(a[3])}</div><i></i><div class="st r"><b>${a[4]}</b>${stn(a[5])}</div></div></div>`;
 const item=(i,cls)=>`<li class="${i.n?"night ":""}${cls||""}"><div class="t">${esc(i.t)}</div><h3>${esc(i.h)}</h3>${i.p?`<p>${esc(i.p)}</p>`:""}${i.tk?ticket(i.tk):""}${i.bag?`<div class="note"><b>Gepäck pro Person:</b> 1 kleines Handgepäck, max. 40 × 30 × 25 cm, und 1 großes Handgepäck, max. 55 × 40 × 23 cm und 8 kg (z. B. Trolley)</div>`:""}</li>`;
 const lockBlock=`<li class="lock"><div class="t">Ab 12:00</div><div class="cd" id="cd" role="button" tabindex="0" aria-label="Countdown bis zur Freischaltung"><canvas id="snow"></canvas>
 <div class="tag">${lockSvg}Streng geheim</div><h3>Das Programm wird freigeschaltet in</h3>
