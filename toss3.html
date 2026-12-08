@@ -1026,12 +1026,12 @@ function render(){
         for(let d=0;d<5;d++){const a0=d*47,a1=a0+24,seg=pts.filter(p=>p.L>=a0&&p.L<=a1);if(seg.length<2)continue;const f=1-d/6;
           for(const [c,lw] of[[`rgba(30,10,0,${.35*f})`,10*f+3],[`rgba(255,250,235,${.85*f})`,6*f+2]]){ctx.strokeStyle=c;ctx.lineWidth=lw;ctx.beginPath();seg.forEach((p,k)=>k?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke()}}}
       // Kraftbalken
-      const bw=300,bh=24,bxp=450-bw/2,byp=bp.y-250,pc=P.pct,col=pc<.5?`hsl(${120-pc*2*60},85%,48%)`:`hsl(${60-(pc-.5)*2*60},90%,50%)`;
+      const bw=240,bh=22,cx=clamp(drag.x,VX0+PAD/S+bw/2+16,VX1-PAD/S-bw/2-16),bxp=cx-bw/2,byp=Math.max(VY0+PAD/S+120,drag.y-135),pc=P.pct,col=pc<.5?`hsl(${120-pc*2*60},85%,48%)`:`hsl(${60-(pc-.5)*2*60},90%,50%)`;
       ctx.save();rr(ctx,bxp-4,byp-4,bw+8,bh+8,14);ctx.fillStyle='rgba(25,10,2,.72)';ctx.fill();
       rr(ctx,bxp,byp,Math.max(bh,bw*pc),bh,10);ctx.fillStyle=col;ctx.fill();
       rr(ctx,bxp,byp,Math.max(bh,bw*pc),bh*.45,8);ctx.fillStyle='rgba(255,255,255,.28)';ctx.fill();
       ctx.font="800 26px 'Alegreya Sans',sans-serif";ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=6;ctx.strokeStyle='rgba(30,10,0,.85)';
-      const lab='Kraft '+Math.round(pc*100)+' %';ctx.strokeText(lab,450,byp-26);ctx.fillStyle=pc>=.98?'#ff8a70':'#fffaf0';ctx.fillText(lab,450,byp-26);ctx.restore();
+      const lab='Kraft '+Math.round(pc*100)+' %';ctx.strokeText(lab,cx,byp-24);ctx.fillStyle=pc>=.98?'#ff8a70':'#fffaf0';ctx.fillText(lab,cx,byp-24);ctx.restore();
     }
     if(!drag&&G.state==='play'&&G.throws<2){const t=(G.t%1.4)/1.4;ctx.save();ctx.globalAlpha=Math.sin(t*Math.PI);ctx.font="800 26px 'Alegreya Sans',sans-serif";ctx.textAlign='center';ctx.lineWidth=6;ctx.strokeStyle='rgba(40,15,0,.8)';
       const y=bp.y-200+ease(t)*24;ctx.strokeText('Finger aufsetzen, nach unten ziehen, loslassen',450,y);ctx.fillStyle='#fffaf0';ctx.fillText('Finger aufsetzen, nach unten ziehen, loslassen',450,y);
