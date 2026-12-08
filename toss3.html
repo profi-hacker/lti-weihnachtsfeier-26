@@ -121,7 +121,7 @@ function proj(X,Y,Z){const dx=X-CAM.x,dy=Y-CAM.y,dz=Z-CAM.z,zc=Math.max(.05,-dy*
 const TH=.78,TW=.62,TZ0=-.9,TZ1=1.72,WZ=2.9;          // Tischhöhe, halbe Breite, Tischanfang/-ende, Wand
 const MOUTH={Y:1.0,Z:2.15},MR=.165;                       // Mund (nach oben offen) und Radius der Öffnung
 const START={X:0,Y:.9,Z:.25};                           // Maultasche liegt auf dem Teller
-const GRAV=6.93,VY=4.245,VZ=1.583,KW=.8,AIMK=1;       // feste Wurfkraft wie bei Paper Toss, nur die Richtung zählt
+const GRAV=6.93,VY=4.245,VZ=1.583,KW=.8,KZ=.45,AIMK=1;       // feste Wurfkraft wie bei Paper Toss, nur die Richtung zählt
 const MUG={X:-.42,Z:1.3,slosh:0};
 
 /* ============ Bildschirm ============ */
@@ -400,7 +400,7 @@ function mouthPos(g){return{X:g.x+(g.cx||0),Y:MOUTH.Y,Z:MOUTH.Z+(g.cz||0)}}
 function frauOpen(g){return g.type==='frau'?((g.t%3.6)<2.1?1:.05):1}
 function reachOf(){return .17*Math.max(0,1-G.score/6)}            // je mehr Treffer, desto weniger kommt er entgegen
 function predict(o){let X=o.X,Y=o.Y,Z=o.Z,vx=o.vx,vy=o.vy,vz=o.vz,h=1/240,t=0;    // gleiche Physik, ohne Kollisionen
-  for(let i=0;i<2400;i++){const pY=Y;vx+=G.w*KW*h;vy-=GRAV*h;X+=vx*h;Y+=vy*h;Z+=vz*h;t+=h;if(pY>=MOUTH.Y&&Y<MOUTH.Y&&vy<0)return{X,Z,t};if(Y<0)break}return null}
+  for(let i=0;i<2400;i++){const pY=Y;vx+=G.w*KW*h;vz+=G.wz*KZ*h;vy-=GRAV*h;X+=vx*h;Y+=vy*h;Z+=vz*h;t+=h;if(pY>=MOUTH.Y&&Y<MOUTH.Y&&vy<0)return{X,Z,t};if(Y<0)break}return null}
 function guestTrack(g,tf){                                          // deterministisch aus der Flugzeit
   const P=G.pred;if(!P)return;
   const reach=reachOf(),dx=P.X-g.x,dz=P.Z-MOUTH.Z,d=Math.hypot(dx,dz),R=MR*TY[g.type].ms;
@@ -611,7 +611,7 @@ function drawDackel(d){
 }
 
 /* ============ Spielzustand ============ */
-const G={hs:0,ts:1,tsT:1,slow:false,zoom:0,zv:0,zx:450,zy:500,total:0,left:TIME,ended:false,pow:1,w:0,fanSide:1,blade:0,state:'start',score:0,best:0,t:0,shake:0,flash:0,resolveT:0,throws:0,aim:0,eat:null,gi:0};
+const G={wz:0,wm:0,hs:0,ts:1,tsT:1,slow:false,zoom:0,zv:0,zx:450,zy:500,total:0,left:TIME,ended:false,pow:1,w:0,fanSide:1,blade:0,state:'start',score:0,best:0,t:0,shake:0,flash:0,resolveT:0,throws:0,aim:0,eat:null,gi:0};
 let guest=null,nextGuest=null,obj=null,dackel=null,drag=null;
 let splats=[],landed=[],parts=[],floaters=[],bubbles=[],wisps=[],stains=[];
 try{G.best=+localStorage.getItem('mt-best2')||0}catch(e){}
@@ -619,7 +619,7 @@ $('best1').textContent=G.best;
 function guestIdx(){return Math.min(3,Math.floor(G.score/5))}
 function windMax(){return Math.min(4.5+LVL*.1,2+G.score*.25+LVL*.2)}
 function nextThrow(){
-  const m=windMax();let w=G.throws===0?rnd(.4,1.2):rnd(.1,m);if(Math.random()<.5)w=-w;G.w=Math.round(w*100)/100;G.fanSide=G.w>=0?-1:1;
+  const m=G.throws===0?rnd(.4,1.2):rnd(.1,windMax());const th=G.throws===0?(Math.random()<.5?1:-1)*rnd(1.2,1.9):rnd(-Math.PI,Math.PI);G.wm=Math.round(m*100)/100;G.w=G.wm*Math.sin(th);G.wz=G.wm*Math.cos(th)*(Math.cos(th)<0?.6:1);G.fanSide=G.w>=0?-1:1;
   const r=Math.random(),kind=r<.72?'m':r<.83?'b':r<.93?'s':'z';
   obj={kind,X:START.X,Y:START.Y,Z:START.Z,vx:0,vy:0,vz:0,rot:0,vr:0,tum:0,vt:0,state:'ready',pop:0,seed:(Math.random()*999)|0};
   if(kind!=='m')floater(KIND[kind].name,450,960,'#ffe3a0',26);
@@ -666,7 +666,7 @@ const sfx={
   ding(n){if(!A())return;const t=AC.currentTime,f=523.25*Math.pow(2,Math.min(n,12)/12);tone(t,'triangle',f,f,.004,.28,.16);tone(t+.05,'sine',f*1.5,f*1.5,.004,.22,.08)},
   tick(q){if(!A())return;const t=AC.currentTime;tone(t,'triangle',300+q*70,300+q*70,.002,.04,.06)},
   stretch(){if(!A())return;const t=AC.currentTime;tone(t,'sine',220,330,.02,.2,.08)},
-  whirr(){if(!A())return;const t=AC.currentTime;noiseSrc(t,.7,'bandpass',200,500+Math.abs(G.w)*200,3,.15,.5,.18);tone(t,'sawtooth',60,70+Math.abs(G.w)*15,.15,.5,.04,300)},
+  whirr(){if(!A())return;const t=AC.currentTime;noiseSrc(t,.7,'bandpass',200,500+G.wm*200,3,.15,.5,.18);tone(t,'sawtooth',60,70+G.wm*15,.15,.5,.04,300)},
   klick(){if(!A())return;const t=AC.currentTime;noiseSrc(t,.05,'highpass',4000,4000,.7,.001,.04,.35);noiseSrc(t+.06,.04,'highpass',3000,3000,.7,.001,.03,.25)},
   jingle(long){if(!A())return;const t=AC.currentTime,N=[392,523.25,659.25,783.99,659.25,1046.5];const mel=long?N.concat([783.99,1046.5,1318.5]):N;
     mel.forEach((f,i)=>{const st=t+i*.13,du=i===mel.length-1?.5:.13;
@@ -677,7 +677,7 @@ const sfx={
       tone(st,'triangle',f/2,f/2,.01,du,.12)})}
 };
 let hum=null;function setHum(){if(!AC||!master)return;try{if(!hum){const src=AC.createBufferSource();src.buffer=nbuf;src.loop=true;const f=AC.createBiquadFilter();f.type='bandpass';f.Q.value=1.2;const g=AC.createGain();g.gain.value=0;src.connect(f);f.connect(g);g.connect(master);src.start();hum={f,g}}
-  const v=Math.abs(G.w),t=AC.currentTime;hum.f.frequency.setTargetAtTime(260+v*110,t,.3);hum.g.gain.setTargetAtTime(soundOn&&G.state==='play'?Math.min(.09,v*.02):0,t,.4)}catch(e){}}
+  const v=G.wm,t=AC.currentTime;hum.f.frequency.setTargetAtTime(260+v*110,t,.3);hum.g.gain.setTargetAtTime(soundOn&&G.state==='play'?Math.min(.09,v*.02):0,t,.4)}catch(e){}}
 sfx.twang=function(){if(!A())return;const t=AC.currentTime;noiseSrc(t,.18,'bandpass',900,2400,1.2,.01,.16,.35)};
 
 /* ============ Eingabe: Wischen wie bei Paper Toss (nur die Richtung zählt) ============ */
@@ -771,7 +771,7 @@ function slide(o,h){const sp=Math.hypot(o.vx,o.vz);o.sl+=h;o.tum+=o.vt*h;o.vt*=M
 function step(o,h){
   if(o.state==='slide')return slide(o,h);
   const pX=o.X,pY=o.Y,pZ=o.Z,rb=KIND[o.kind].w*.4;
-  o.vx+=G.w*KW*h;o.vy-=GRAV*h;o.X+=o.vx*h;o.Y+=o.vy*h;o.Z+=o.vz*h;o.rot+=o.vr*h;o.tum+=o.vt*h;
+  o.vx+=G.w*KW*h;o.vz+=G.wz*KZ*h;o.vy-=GRAV*h;o.X+=o.vx*h;o.Y+=o.vy*h;o.Z+=o.vz*h;o.rot+=o.vr*h;o.tum+=o.vt*h;
   const g=guest;o.tf=(o.tf||0)+h;
   if(g&&g.enter>.95&&!g.leaving){
     if(G.pred)guestTrack(g,o.tf);
@@ -843,9 +843,9 @@ function update(dt,rdt=dt){
   if(obj){obj.sqv=(obj.sqv||0)+(-700*(obj.sq||0)-16*(obj.sqv||0))*rdt;obj.sq=clamp((obj.sq||0)+obj.sqv*rdt,-.6,.7)}
   stains.forEach(s=>s.t+=rdt);stains=stains.filter(s=>s.t<6);
   if(G.state==='play'&&!G.ended){G.left=Math.max(0,G.left-rdt);const s=Math.ceil(G.left);if(s!==G._s){G._s=s;$('tm').textContent=s}if(G.left<=0){G.ended=true;G.state='over';banner('Zeit um!',G.total+' von '+NEED+' Treffern');setTimeout(()=>post('lose'),1600)}}
-  G.blade+=dt*(1.5+Math.abs(G.w)*7);
+  G.blade+=dt*(1.5+G.wm*7);
   // Luftströme: kommen aus dem Ventilatorgitter und ziehen schräg über den Tisch
-  {const v=Math.abs(G.w),fc=fanCage();
+  {const v=G.wm,fc=fanCage();
     if(v>.05){const n=dt*(6+v*13);for(let i=0;i<n+(Math.random()<n%1?1:0);i++){
       const a=rnd(0,TAU),r=Math.sqrt(Math.random())*.75;const ox=Math.cos(a)*r*fc.rx,oy=Math.sin(a)*r*fc.ry;
       const sp=(230+v*95)*rnd(.85,1.15),up=rnd(.12,.42);
@@ -894,7 +894,7 @@ function drawLamp(){
 }
 const FANP={X:.4,Z:.2},FR=.17;
 const vadd=(a,b,s=1)=>[a[0]+b[0]*s,a[1]+b[1]*s,a[2]+b[2]*s],vnorm=a=>{const l=Math.hypot(a[0],a[1],a[2]);return[a[0]/l,a[1]/l,a[2]/l]},vcross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],P3=a=>proj(a[0],a[1],a[2]);
-function fanGeo(){const side=G.fanSide,dir=-side,B=[side*FANP.X,TH,FANP.Z],C=[B[0],TH+.36,B[2]+.04],n=vnorm([0-C[0],MOUTH.Y+.1-C[1],MOUTH.Z-C[2]]);
+function fanGeo(){const side=G.fanSide,dir=-side,B=[side*FANP.X,TH,FANP.Z],C=[B[0],TH+.36,B[2]+.04],n=G.wm>.02?vnorm([G.w,.12*G.wm,G.wz]):vnorm([0-C[0],MOUTH.Y+.1-C[1],MOUTH.Z-C[2]]);
   const u=vnorm(vcross(n,[0,1,0]));let v=vcross(u,n);if(v[1]<0)v=[-v[0],-v[1],-v[2]];return{side,dir,B,n,C,u,v}}
 function fanPt(g,r,a,off){return P3(vadd(vadd(vadd(g.C,g.n,off),g.u,Math.cos(a)*r),g.v,Math.sin(a)*r))}
 function ring(g,r,off,steps=56){ctx.beginPath();for(let i=0;i<=steps;i++){const p=fanPt(g,r,i/steps*TAU,off);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)}}
@@ -903,7 +903,7 @@ function chrome(g,x0,y0,x1,y1){return lin(g,x0,y0,x1,y1,['#3b3f46','#f4f7fa','#9
 function tube(a,b,w){ctx.lineCap='round';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle='#1d2026';ctx.lineWidth=w+3;ctx.stroke();
   const nx=-(b.y-a.y),ny=b.x-a.x,l=Math.hypot(nx,ny)||1,mx=(a.x+b.x)/2,my=(a.y+b.y)/2;ctx.strokeStyle=chrome(ctx,mx-nx/l*w/2,my-ny/l*w/2,mx+nx/l*w/2,my+ny/l*w/2);ctx.lineWidth=w;ctx.stroke()}
 function drawFan(){
-  const g=fanGeo(),k=P3(g.C).k,v=Math.abs(G.w);
+  const g=fanGeo(),k=P3(g.C).k,v=G.wm;
   const disc=(y,r)=>{ctx.beginPath();for(let i=0;i<=48;i++){const a=i/48*TAU,p=proj(g.B[0]+Math.cos(a)*r,y,g.B[2]+Math.sin(a)*r);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)}};
   const bb=P3(g.B),bw=.12*bb.k;
   disc(TH+.001,.15);ctx.fillStyle='rgba(20,8,0,.38)';ctx.fill();
@@ -1010,9 +1010,9 @@ function render(){
   items.sort((a,b)=>b.z-a.z).forEach(i=>i.f());
   drawParts(false);
   // Windanzeige wie bei Paper Toss: Zahl und Pfeil mitten im Bild
-  {const y=proj(0,TH,TZ1).y+70,v=Math.abs(G.w).toFixed(2).replace('.',',');ctx.font="800 34px 'Alegreya Sans',sans-serif";ctx.textAlign='center';ctx.textBaseline='middle';
+  {const y=proj(0,TH,TZ1).y+70,v=G.wm.toFixed(2).replace('.',',');ctx.font="800 34px 'Alegreya Sans',sans-serif";ctx.textAlign='center';ctx.textBaseline='middle';
     ctx.lineWidth=6;ctx.strokeStyle='rgba(30,10,0,.75)';ctx.strokeText(v,450,y);ctx.fillStyle='#fffaf0';ctx.fillText(v,450,y);
-    if(Math.abs(G.w)>.005){ctx.save();ctx.translate(450,y+30);ctx.scale(Math.sign(G.w),1);ctx.lineCap='round';ctx.lineJoin='round';for(const [c,l] of[['rgba(30,10,0,.75)',9],['#fffaf0',4]]){ctx.strokeStyle=c;ctx.lineWidth=l;ctx.beginPath();ctx.moveTo(-42,0);ctx.lineTo(42,0);ctx.moveTo(30,-10);ctx.lineTo(42,0);ctx.lineTo(30,10);ctx.stroke()}ctx.restore()}}
+    if(G.wm>.005){const p0=proj(0,TH,1.2),p1=proj(G.w*.1,TH,1.2+G.wz*.1),an=Math.atan2(p1.x-p0.x,-(p1.y-p0.y));arrow(450,y+44,an,58,4,'#fffaf0')}}
   // Maultasche auf dem Teller und Richtungspfeil
   if(obj&&obj.state==='ready'){const e=obj.pop<1?1-Math.pow(1-obj.pop,3)*Math.cos(obj.pop*8):1;let X=START.X,Zo=0,Yo=0;
     const P=drag?pullOf(drag):null;
@@ -1038,7 +1038,7 @@ function render(){
       ctx.restore();arrow(450,bp.y-130+ease(t)*16,Math.PI,50,6,'rgba(255,250,240,.8)')}}
   drawParts(true);
   // Luftströme aus dem Ventilator
-  {ctx.lineCap='round';for(const w of wisps){const f=w.life/w.max,a=Math.sin(Math.PI*Math.min(1,f*1.15))*Math.min(1,.45+Math.abs(G.w)/3.5),L=.11+Math.abs(G.w)*.012;
+  {ctx.lineCap='round';for(const w of wisps){const f=w.life/w.max,a=Math.sin(Math.PI*Math.min(1,f*1.15))*Math.min(1,.45+G.wm/3.5),L=.11+G.wm*.012;
      const x0=w.x-w.vx*L,y0=w.y-w.vy*L;const gr=ctx.createLinearGradient(x0,y0,w.x,w.y);gr.addColorStop(0,'rgba(235,245,255,0)');gr.addColorStop(1,`rgba(235,245,255,${.6*a})`);
      ctx.strokeStyle=gr;ctx.lineWidth=w.w*(1-f*.5);ctx.beginPath();ctx.moveTo(x0,y0);ctx.quadraticCurveTo((x0+w.x)/2,(y0+w.y)/2+Math.sin(w.ph+G.t*8)*5,w.x,w.y);ctx.stroke()}}
   drawFan();
@@ -1061,6 +1061,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   update(gdt,dt);render();requestAnimationFrame(frame)}
 window.__aim=()=>{let best=null;for(let ddy=-60;ddy>=-600;ddy-=6)for(let dx=-400;dx<=400;dx+=3){const ddx=dx;const a=aimOf(ddx,ddy),pw=powOf(ddx,ddy);const o={X:START.X,Y:START.Y,Z:START.Z,vx:VZ*pw*Math.tan(a)*AIMK,vy:VY*pw,vz:VZ*pw};const r=predict(o);if(!r||!guest)continue;const e=Math.hypot(r.X-guest.x,r.Z-MOUTH.Z);if(!best||e<best.e)best={e,dx:ddx*S,dy:ddy*S}}return best};
 window.__throw=(vx,vy,vz)=>{if(!obj||obj.state!=='ready')return 0;Object.assign(obj,{tf:0,state:'fly',vx,vy,vz,vr:3,vt:6,sq:-.3,sqv:0,trail:[]});G.pred=predict(obj);G.predLeft=9;G.slow=false;return 1};
+window.__need=(wx,wz)=>{const sw=G.w,sz=G.wz;G.w=wx;G.wz=wz;let best=null;for(let pc=.06;pc<=1;pc+=.005)for(let a=-1.1;a<=1.1;a+=.005){const pw=.55+pc*.85,o={X:START.X,Y:START.Y,Z:START.Z,vx:VZ*pw*Math.tan(a),vy:VY*pw,vz:VZ*pw},r=predict(o);if(!r)continue;const e=Math.hypot(r.X,r.Z-MOUTH.Z);if(!best||e<best.e)best={e,pc:Math.round(pc*100),a:+a.toFixed(2)}}G.w=sw;G.wz=sz;return best};
 window.__dbg=()=>{const b=proj(START.X,START.Y,START.Z),r=cv.getBoundingClientRect();return{S,px:r.left+OX+b.x*S,py:r.top+OY+b.y*S,score:G.score,total:G.total,st:obj&&obj.state,w:G.w,ts:G.ts}};
 window.__dbg=()=>{const b=proj(START.X,START.Y,START.Z),r=cv.getBoundingClientRect();return{S,px:r.left+OX+b.x*S,py:r.top+OY+b.y*S,score:G.score,total:G.total,st:obj&&obj.state,w:G.w}};
 addEventListener('resize',resize);
