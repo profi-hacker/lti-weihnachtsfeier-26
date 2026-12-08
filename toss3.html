@@ -142,7 +142,10 @@ function resize(){
 
 /* ============ Gegenstände ============ */
 const KIND={m:{w:.2,pts:1,vr:3,name:'Maultasche'},b:{w:.22,pts:1,vr:9,name:'Brezel!'},s:{w:.18,pts:1,vr:4,name:'Spätzle-Kugel!'},z:{w:.19,pts:1,vr:7,name:'Zwiebelring!'}};
+const ITEMIMG={m:Object.assign(new Image(),{src:'item-maultasche.webp'}),b:Object.assign(new Image(),{src:'item-brezel.webp'})};
 function drawItem(g,kind,w,seed=1){
+  const im=ITEMIMG[kind];if(im&&im.complete&&im.naturalWidth){const W=w*(kind==='m'?1.22:1.3),H=W*im.naturalHeight/im.naturalWidth;
+    ell(g,0,H*.18,W*.46,H*.34);g.fillStyle='rgba(60,25,0,.22)';g.fill();g.drawImage(im,-W/2,-H/2,W,H);return}
   if(kind==='m'){
     const h=w*.68;
     g.save();
