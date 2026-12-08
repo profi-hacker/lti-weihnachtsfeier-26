@@ -138,7 +138,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 .train{position:fixed;left:0;bottom:70px;z-index:19;width:340px;height:64px;transform:translateX(-360px);pointer-events:none}
 .train.go{animation:ride 3.2s cubic-bezier(.5,0,.4,1) forwards}
 @keyframes ride{to{transform:translateX(calc(100vw + 20px))}}
-.fx{position:fixed;inset:0;pointer-events:none;z-index:35}
+.fx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:35}
 </style>
 
 <main id="days"></main>
@@ -221,7 +221,8 @@ const fx=document.getElementById("fx"),fc=fx.getContext("2d");let parts=[];
 const fxSize=()=>{const d=devicePixelRatio||1;fx.width=innerWidth*d;fx.height=innerHeight*d;fc.setTransform(d,0,0,d,0,0);};fxSize();addEventListener("resize",fxSize);
 const burst=(n,x,y,up=-4)=>{if(reduce)return;x=x??innerWidth/2;y=y??innerHeight/3;const cols=["#d4ae55","#f3dc9c","#ffffff","#3f5f58","#8fb5ab"];for(let i=0;i<n;i++){const a=Math.random()*6.28,s=Math.random()*7+3;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s+up,l:90,c:cols[i%5],r:Math.random()*3+2,star:i%4===0});}};
 const star=(x,y,r)=>{fc.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,rr=i%2?r/2.3:r;fc.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr);}fc.fill();};
-const drawFx=()=>{fc.clearRect(0,0,innerWidth,innerHeight);parts=parts.filter(p=>p.l-->0);for(const p of parts){p.vy+=0.18;p.vx*=0.985;p.x+=p.vx;p.y+=p.vy;fc.globalAlpha=Math.min(1,p.l/40);fc.fillStyle=p.c;p.star?star(p.x,p.y,p.r*1.8):fc.fillRect(p.x,p.y,p.r,p.r*1.6);}fc.globalAlpha=1;};
+const logoBurst=(x,y)=>{if(reduce)return;const cols=["#d4ae55","#f3dc9c","#ffffff","#8fb5ab"];for(let i=0;i<70;i++){const a=Math.random()*6.28,s=Math.random()*9+3;parts.push({x:x+Math.cos(a)*8,y:y+Math.sin(a)*8,vx:Math.cos(a)*s,vy:Math.sin(a)*s,dr:0.9,g:0.06,l:70+Math.random()*30,c:cols[i%4],r:Math.random()*3+2.5,star:i%2===0});}};
+const drawFx=()=>{fc.clearRect(0,0,innerWidth,innerHeight);parts=parts.filter(p=>p.l-->0);for(const p of parts){p.vy+=p.g??0.18;p.vx*=p.dr??0.985;if(p.dr)p.vy*=p.dr;p.x+=p.vx;p.y+=p.vy;fc.globalAlpha=Math.min(1,p.l/40);fc.fillStyle=p.c;p.star?star(p.x,p.y,p.r*1.8):fc.fillRect(p.x,p.y,p.r,p.r*1.6);}fc.globalAlpha=1;};
 
 const FACTS=[
 ["Hinweis","Am Nachmittag besichtigen wir den ersten seiner Art. Weltweit."],
@@ -293,7 +294,7 @@ cd.addEventListener("click",snow);
 cd.addEventListener("keydown",e=>{if(e.target===cd&&(e.key==="Enter"||e.key===" ")){e.preventDefault();snow();}});}
 document.querySelectorAll('.tk[data-train="1"]').forEach(t=>t.addEventListener("click",taps(()=>{const tr=document.getElementById("train");tr.classList.remove("go");void tr.offsetWidth;tr.classList.add("go");toast("Bitte einsteigen und Türen schließen!");},3)));
 };
-document.getElementById("logo").addEventListener("click",taps(()=>{const l=document.getElementById("logo");l.classList.remove("shake");void l.offsetWidth;l.classList.add("shake");const r=l.getBoundingClientRect();burst(80,Math.min(innerWidth-60,Math.max(60,r.left+r.width*0.6)),r.bottom+18,-1);if(Math.random()<.6){const who=Math.random()<.5?"lukas":"simon",ex=["freude","auslachen","mund-weit","neutral","blinzeln"][Math.floor(Math.random()*5)],pk=document.getElementById("peek"),pi=document.getElementById("peekImg");pi.src=`kopf-${who}-${ex}.webp`;pk.classList.remove("on");void pk.offsetWidth;setTimeout(()=>pk.classList.add("on"),250);toast(who==="lukas"?"Huch, Lukas schaut vorbei!":"Huch, Simon schaut vorbei!");}else toast("Ho ho ho! Die Mütze bleibt auf.");},5));
+document.getElementById("logo").addEventListener("click",taps(()=>{const l=document.getElementById("logo");l.classList.remove("shake");void l.offsetWidth;l.classList.add("shake");const r=l.getBoundingClientRect();logoBurst(r.left+r.width/2,r.top+r.height/2);if(Math.random()<.6){const who=Math.random()<.5?"lukas":"simon",ex=["freude","auslachen","mund-weit","neutral","blinzeln"][Math.floor(Math.random()*5)],pk=document.getElementById("peek"),pi=document.getElementById("peekImg");pi.src=`kopf-${who}-${ex}.webp`;pk.classList.remove("on");void pk.offsetWidth;setTimeout(()=>pk.classList.add("on"),250);toast(who==="lukas"?"Huch, Lukas schaut vorbei!":"Huch, Simon schaut vorbei!");}else toast("Ho ho ho! Die Mütze bleibt auf.");},5));
 
 render(false);
 setInterval(tick,1000);

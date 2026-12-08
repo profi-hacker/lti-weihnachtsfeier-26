@@ -75,7 +75,7 @@ gx.restore();};
 const KINDS=[["brezel",34,1],["hat",14,1],["cane",14,1],["heb",14,2],["lti",8,3],["face",12,2]];
 const pickKind=()=>{let t=Math.random()*KINDS.reduce((a,k)=>a+k[1],0);for(const k of KINDS){t-=k[1];if(t<=0)return k;}return KINDS[0];};
 const brezel={title:"Brezel-Jagd",
-intro:l=>`Treffe ${15+Math.floor(l/3)} Punkte in 25 Sekunden. Brezel, Nikolausmütze und Zuckerstange bringen 1 Punkt, der HEB-Träger 2, das LTI-Logo und die goldene Brezel 3. Am Anfang ganz gemütlich, aber es wird immer schneller!`,
+intro:l=>`Schieß Brezeln ab und alles, was sonst noch so vorbeifliegt.`,
 start(l){S={l,left:25,need:15+Math.floor(l/3),score:0,b:[],cr:[],sp:0,el:0};},
 spawn(){const fromL=Math.random()<.5,pr=S.el/25,lv=1+S.l*0.05+pr*pr*1.4,kd=pickKind();const tier=S.score>=10?1.75:S.score>=5?1.35:1,lv2=(1.1+S.l*0.05+pr*0.3)*tier,r=(kd[0]==="lti"?30:kd[0]==="face"?36:32+Math.random()*10)*(1-S.l*0.012)*(1-pr*0.1);
 S.b.push({k:kd[0],pts:kd[2],face:kd[0]==="face"?(Math.random()<.5?"lukas":"simon")+"-"+FX[Math.floor(Math.random()*FX.length)]:null,tier,x:fromL?-60:W()+60,y:H()*(0.42+Math.random()*0.45),vx:(fromL?1:-1)*(130+Math.random()*150)*lv2,vy:-(190+Math.random()*230)*Math.sqrt(lv2)*Math.sqrt(tier),r,rot:(Math.random()-.5)*.8,vr:(Math.random()-.5)*(3+pr*5)*tier});},
