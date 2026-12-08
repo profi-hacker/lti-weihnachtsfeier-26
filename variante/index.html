@@ -125,6 +125,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 .panel .fact{margin:14px 0;padding:14px;border-radius:12px;background:#ffffff10;border:1px solid #ffffff22;font-size:17px;line-height:1.4;color:#fff;text-align:left;animation:pop .6s both}
 .panel .fact small{display:block;font:700 12px Inter,sans-serif;color:var(--gold);margin-bottom:4px}
 .panel .sneak{margin-top:8px}
+.cd.ready{text-align:center;padding:30px 18px 24px;cursor:default}
+.cd.ready h3{font:700 28px 'Space Grotesk',sans-serif;margin:14px 0 6px;color:#f3dc9c}
+.unlock{display:block;width:100%;min-height:72px;margin-top:18px;border:0;border-radius:16px;background:linear-gradient(180deg,#f1d27f,#c9a24a);color:#1b2a26;font:700 22px 'Space Grotesk',sans-serif;cursor:pointer;box-shadow:0 8px 28px #d4ae5566,inset 0 1px 0 #fff8;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.035);box-shadow:0 10px 40px #d4ae5599,inset 0 1px 0 #fff8}}
+.flash{position:fixed;inset:0;background:radial-gradient(circle,#fff,#f3dc9c 40%,transparent 75%);z-index:60;pointer-events:none;animation:flash .9s ease-out forwards}
+@keyframes flash{0%{opacity:1}100%{opacity:0}}
+body.quake{animation:quake .5s}
+@keyframes quake{10%,50%,90%{transform:translate(-6px,3px)}30%,70%{transform:translate(6px,-3px)}}
 .got{margin:12px 0 0;padding:0;list-style:none;text-align:left;max-height:30vh;overflow:auto;display:grid;gap:8px}
 .got li{font-size:14px;color:#d7e3df;background:#ffffff0a;border-radius:10px;padding:8px 10px}
 .got li small{display:block;font-size:11px;color:var(--gold);font-weight:700}
@@ -155,8 +163,12 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 
 <script>
 {
+/* Fernreset: Zahl erhöhen und pushen, dann wird bei allen der Spielstand gelöscht */
+const RESET=1;try{if(localStorage.getItem("lti-reset")!==String(RESET)){Object.keys(localStorage).filter(k=>k.startsWith("lti-")||k.startsWith("ord-v1-")).forEach(k=>localStorage.removeItem(k));localStorage.setItem("lti-reset",String(RESET));}}catch(e){}
 const REVEAL=new Date("2026-12-14T12:00:00"),START=new Date("2026-12-07T23:00:00");
-const preview=location.hash==="#vorschau";
+const preview=location.hash==="#vorschau",TEST=location.hash==="#test";
+const OFF=TEST?(REVEAL-Date.now()-10000):0,NOW=()=>new Date(Date.now()+OFF);
+const unlockedKey="lti-frei";const isUnlocked=()=>{if(TEST)return false;try{return localStorage.getItem(unlockedKey)==="1"}catch(e){return false}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const secret=[
 {t:"Mittag",h:"Ankommen und Mittagessen",p:"Taschen ins Hotel, dann Stärkung bei einem Stuttgarter Klassiker"},
@@ -186,9 +198,10 @@ const lockBlock=`<li class="lock"><div class="t">Ab 12:00</div><div class="cd" i
 <div class="bar"><i id="bar"></i></div>
 <p class="sub">… kurz bevor wir in Stuttgart ankommen.</p>
 <button class="sneak" id="sneak" type="button">Sneak Preview erspielen <small id="sneakN"></small></button></div></li>`;
-let revealed=preview||new Date()>=REVEAL;
+let revealed=preview||isUnlocked(),ready=!revealed&&NOW()>=REVEAL;
+const readyBlock=`<li class="lock"><div class="t">Ab 12:00</div><div class="cd ready"><canvas id="snow"></canvas><div class="tag">${lockSvg}Streng geheim</div><h3>Es ist so weit!</h3><p class="sub">Das Programm wartet auf dich.</p><button class="unlock" id="unlock" type="button">Jetzt freischalten</button></div></li>`;
 const days=document.getElementById("days");
-const render=fresh=>{days.innerHTML=["mo","di","mi"].map(k=>`<section id="day-${k}" hidden><h2 style="font:700 20px 'Space Grotesk',sans-serif;margin:6px 0 12px;color:var(--pri)">${D[k].label}</h2><ul class="tl">${D[k].items.map(i=>i.secret?(revealed?secret.map(s=>item(s,fresh?"fresh":"")).join(""):lockBlock):item(i)).join("")}</ul></section>`).join("");show(cur);bind();};
+const render=fresh=>{days.innerHTML=["mo","di","mi"].map(k=>`<section id="day-${k}" hidden><h2 style="font:700 20px 'Space Grotesk',sans-serif;margin:6px 0 12px;color:var(--pri)">${D[k].label}</h2><ul class="tl">${D[k].items.map(i=>i.secret?(revealed?secret.map(s=>item(s,fresh?"fresh":"")).join(""):ready?readyBlock:lockBlock):item(i)).join("")}</ul></section>`).join("");show(cur);bind();};
 const tabs=[...document.querySelectorAll(".tabs button")];
 let cur="mo";
 const show=k=>{cur=k;tabs.forEach(b=>b.setAttribute("aria-selected",b.dataset.day===k));["mo","di","mi"].forEach(d=>{const s=document.getElementById("day-"+d);if(s)s.hidden=d!==k});};
@@ -201,9 +214,9 @@ const taps=(fn,n)=>{let c=0,tm;return()=>{c++;clearTimeout(tm);tm=setTimeout(()=
 
 const prev={};
 const setD=(id,v)=>{const el=document.getElementById(id);if(!el)return;v=String(v).padStart(2,"0");if(prev[id]===v&&el.children.length)return;prev[id]=v;const o=el.querySelector(".in,span:not(.out)");if(o){o.className="out";setTimeout(()=>o.remove(),460);}const n=document.createElement("span");n.className="in";n.textContent=v;el.appendChild(n);};
-const tick=()=>{if(revealed)return;const ms=REVEAL-new Date();if(ms<=0){revealed=true;burst(160);render(true);toast("Freigeschaltet! Viel Spaß heute.");return;}
+const tick=()=>{if(revealed||ready)return;const ms=REVEAL-NOW();if(ms<=0){ready=true;render(false);return;}
 const s=Math.floor(ms/1000);setD("dd",Math.floor(s/86400));setD("hh",Math.floor(s%86400/3600));setD("mm",Math.floor(s%3600/60));setD("ss",s%60);
-const b=document.getElementById("bar");if(b)b.style.width=Math.min(100,Math.max(2,(new Date()-START)/(REVEAL-START)*100))+"%";};
+const b=document.getElementById("bar");if(b)b.style.width=Math.min(100,Math.max(2,(NOW()-START)/(REVEAL-START)*100))+"%";};
 
 let flakes=[],heavy=false,sc,sx;
 const initSnow=()=>{sc=document.getElementById("snow");if(!sc)return;sx=sc.getContext("2d");resize();flakes=Array.from({length:60},()=>mk(true));};
@@ -285,9 +298,17 @@ else panel(`<h2>Zeit um</h2><p>${total||0} von ${g.need(g.lvl())} Punkten. ${g.l
 const updSneak=()=>{const n=document.getElementById("sneakN");if(n)n.textContent=got?`${got}/${FACTS.length}`:"";};
 document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#stg")){e.preventDefault();openGame("brezel");}});
 
+const boom=()=>{try{const A=new (window.AudioContext||window.webkitAudioContext)(),t=A.currentTime,n=A.sampleRate*1.2,buf=A.createBuffer(1,n,A.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const src=A.createBufferSource();src.buffer=buf;const lp=A.createBiquadFilter();lp.type="lowpass";lp.frequency.setValueAtTime(2200,t);lp.frequency.exponentialRampToValueAtTime(120,t+1);const g=A.createGain();g.gain.setValueAtTime(1,t);g.gain.exponentialRampToValueAtTime(.001,t+1.2);src.connect(lp).connect(g).connect(A.destination);src.start();const o=A.createOscillator(),og=A.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(40,t+.5);og.gain.setValueAtTime(.9,t);og.gain.exponentialRampToValueAtTime(.001,t+.6);o.connect(og).connect(A.destination);o.start();o.stop(t+.7);}catch(e){}};
+const peng=()=>{boom();try{navigator.vibrate&&navigator.vibrate([60,40,120])}catch(e){}
+const f=document.createElement("div");f.className="flash";document.body.appendChild(f);setTimeout(()=>f.remove(),900);
+document.body.classList.remove("quake");void document.body.offsetWidth;document.body.classList.add("quake");
+const w=innerWidth,h=innerHeight;burst(160,w/2,h/2,-3);setTimeout(()=>{burst(90,w*.25,h*.35,-4);burst(90,w*.75,h*.35,-4);},180);setTimeout(()=>burst(120,w/2,h*.3,-5),420);
+if(!TEST){try{localStorage.setItem(unlockedKey,"1")}catch(e){}}
+revealed=true;ready=false;render(true);toast(TEST?"Testmodus: Freigeschaltet! Neu laden setzt zurück.":"Freigeschaltet! Viel Spaß heute.");};
 const bind=()=>{
 initSnow();prev.dd=prev.hh=prev.mm=prev.ss=undefined;tick();updSneak();
 const cd=document.getElementById("cd");
+const ub=document.getElementById("unlock");if(ub)ub.addEventListener("click",peng);
 const sn=document.getElementById("sneak");if(sn)sn.addEventListener("click",e=>{e.stopPropagation();openGame();});
 if(cd){const snow=taps(()=>{heavy=!heavy;toast(heavy?"Schneechaos! Die Bahn meldet 5 Minuten Verspätung.":"Der Winterdienst hat geräumt.");},5);
 cd.addEventListener("click",snow);
