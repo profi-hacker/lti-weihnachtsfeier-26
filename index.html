@@ -236,27 +236,29 @@ const FACTS=[
 ["Hinweis","Am frühen Abend wird es warm, von innen."],
 ["Hinweis","Am frühen Abend lohnt sich der Blick nach oben. Dort oben ist mehr los als unten an den Ständen."]];
 const SCHWABEN=[
-["Schwaben-Wissen","Das Auto? 1886 in Baden-Württemberg erfunden, von Daimler in Cannstatt und Benz in Mannheim. Der Rest der Republik ist bis dahin halt gelaufen."],
+["Schwaben-Wissen","Das Auto wurde in Baden-Württemberg erfunden. Gern geschehen."],
+["Schwaben-Wissen","Das erste Motorrad der Welt knatterte 1885 durch Bad Cannstatt. Der Rest der Welt fuhr da noch Kutsche."],
+["Stuttgart-Wissen","Stuttgart hat einen Hafen. Und Weinberge mitten in der Stadt. Hamburg hat nur eins von beiden."],
+["Stuttgart-Wissen","Nach Budapest hat Stuttgart die größten Mineralwasservorkommen Europas. Bei uns sprudelt's aus dem Boden, in Hamburg tropft's vom Himmel."],
 ["Schwaben-Wissen","Den Kunststoffdübel hat Artur Fischer aus dem Schwarzwald erfunden. Ohne Schwaben würde in Hamburg kein einziges Regal hängen."],
+["Schwaben-Wissen","Schwäbische Maultaschen sind von der EU geschützt. Das Fischbrötchen nicht. Das sagt eigentlich alles."],
+["Schwaben-Wissen","Das klügste Gehirn des 20. Jahrhunderts wurde in Ulm geboren. Albert Einstein. Schwabe. Zufall? Sicher nicht."],
+["Schwaben-Wissen","Baden-Württemberg meldet pro Kopf mehr Patente an als jedes andere Bundesland. Andere Länder melden dafür Bedenken an."],
 ["Schwaben-Wissen","Kehrwoche: In Stuttgart wird das Treppenhaus nach Plan geputzt. In Hamburg wartet man, bis der Regen das erledigt."],
-["Stuttgart-Wissen","Nach Budapest hat Stuttgart die größten Mineralwasservorkommen Europas. In Stuttgart sprudelt's aus dem Boden, in Hamburg tropft's vom Himmel."],
-["Schwaben-Wissen","Wir können alles. Außer Hochdeutsch. Und mal ehrlich: Hochdeutsch wird völlig überschätzt."],
-["Schwaben-Wissen","Maultaschen heißen auch Herrgottsbscheißerle, weil man darin in der Fastenzeit das Fleisch versteckt. Sparen und schummeln in einem: schwäbische Ingenieurskunst."],
-["Schwaben-Wissen","Das erste Motorrad der Welt fuhr 1885 in Bad Cannstatt. Gern geschehen."],
-["Schwaben-Wissen","Die Zündkerze, mit der heute jeder Benziner läuft, hat Bosch in Stuttgart serienreif gemacht. Gern geschehen."],
-["Schwaben-Wissen","Albert Einstein wurde in Ulm geboren. Ein Schwabe. Gern geschehen."],
-["Schwaben-Wissen","Der Teddybär kommt von Steiff aus Giengen an der Brenz. Gern geschehen."],
-["Schwaben-Wissen","Den ersten Airbag in einem Serienauto gab es 1981 bei Mercedes aus Stuttgart. Gern geschehen."],
-["Schwaben-Wissen","Der erste Zeppelin hob 1900 am württembergischen Bodensee ab. Gern geschehen."],
-["Schwaben-Wissen","Johannes Kepler kam aus Weil der Stadt und hat erklärt, wie die Planeten um die Sonne laufen. Gern geschehen."],
-["Schwaben-Wissen","Die Mundharmonika hat Hohner aus Trossingen in die ganze Welt gebracht. Gern geschehen."]];
+["Schwaben-Wissen","Schiller, Hegel und Hölderlin waren Schwaben. Denken können wir also auch. Wir machen nur kein Aufhebens drum."],
+["Stuttgart-Wissen","Stuttgart liegt im Kessel. Damit das Gute nicht rausläuft."],
+["Schwaben-Wissen","Maultaschen heißen auch Herrgottsbscheißerle, weil man darin in der Fastenzeit das Fleisch versteckt. Selbst den Herrgott legt der Schwabe noch rein."],
+["Stuttgart-Wissen","Der größte Autozulieferer der Welt sitzt bei Stuttgart. Wenn bei euch etwas anspringt, war meistens Bosch dabei."],
+["Schwaben-Wissen","Die größte Bausparkasse Deutschlands sitzt in Schwäbisch Hall. Wo auch sonst. Schaffe, schaffe, Häusle baue."],
+["Schwaben-Wissen","Der Teddybär kommt von Steiff aus Giengen. Selbst beim Kuscheln haben wir die Nase vorn."],
+["Schwaben-Wissen","Wir können alles. Außer Hochdeutsch. Und mal ehrlich: Hochdeutsch wird völlig überschätzt."]];
 const GAMES={
  toss:{facts:FACTS,key:"lti-sneak",shuffle:1,url:(l,n)=>`toss.html#l=${l}&n=${n}&auto=1`,need:l=>Math.min(12,5+Math.floor(l*0.6)),
   intro:(g)=>`<h2>Maultaschen-Toss</h2><p>Wisch die Maultasche nach oben in den offenen Mund vom Gast. Der Ventilator bläst sie zur Seite. Triff ${g.need(g.lvl())} Mal in 60 Sekunden, dann gibt es einen Hinweis.</p>`,
   done:`<h2>Alles freigespielt</h2><p>Du kennst jetzt alle Hinweise. Der Rest bleibt bis Montag geheim.</p>`,
   win:["Respekt, das hätte ein Schwabe nicht besser gemacht.","Sauber! Da wär sogar die Oma stolz.","Des hosch guad gmacht!"],title:"Sneak Preview!",next:"Nächsten Hinweis erspielen",unit:"Hinweisen",lose:n=>`Ein Schwabe gibt nicht auf, er probiert's nochmal.`},
  brezel:{facts:SCHWABEN,key:"lti-schwaben",url:(l)=>`brezel.html#l=${l}`,need:l=>15+Math.floor(l/3),
-  intro:(g)=>`<h2>Grüß Gott!</h2><p>Du willst also wissen, warum die Schwaben besser sind als der Rest der Republik? Gute Frage. Aber umsonst gibt's das nicht, ein Schwabe schenkt nix her.</p><p>Schieß Brezeln, Mützen und HEB-Träger ab. Hol ${g.need(g.lvl())} Punkte in 25 Sekunden, dann verraten wir dir eine der schwäbischen Wahrheiten.</p>`,
+  intro:(g)=>`<h2>Grüß Gott!</h2><p>Du willst also wissen, warum die Schwaben besser sind als der Rest der Republik? Gute Frage. Aber umsonst gibt's das nicht, ein Schwabe schenkt nix her.</p><p>Schieß Brezeln ab und alles, was sonst noch so vorbeifliegt. Hol ${g.need(g.lvl())} Punkte in 25 Sekunden, dann verraten wir dir eine der schwäbischen Wahrheiten. Und Obacht, es wird schnell.</p>`,
   done:`<h2>Jetzt weißt du's</h2><p>Du kennst alle Gründe, warum die Schwaben besser sind. Bitte nicht weitersagen, sonst wollen alle herziehen.</p>`,
   win:["Net schlecht. Für einen Nicht-Schwaben.","Ned gschimpft isch globt gnug.","Do legsch di nieder!"],title:"Schwäbische Wahrheit",next:"Nächste Wahrheit erspielen",unit:"Wahrheiten",lose:()=>`Des war nix. Aber ein Schwabe gibt nicht auf, der probiert's so lange, bis es billiger wird.`}};
 let gCur=null;

@@ -56,7 +56,10 @@ gx.beginPath();gx.ellipse(0,-0.32*r,r*0.16,r*0.11,0.2,0,6.28);gx.fillStyle=mid;g
 gx.fillStyle="#fff";const salt=[[-0.7,0.12],[-0.45,0.4],[-0.15,0.33],[0.2,0.38],[0.48,0.36],[0.72,0.1],[-0.8,-0.5],[-0.4,-0.85],[0.45,-0.82],[0.82,-0.45]];for(const[sx2,sy2]of salt){gx.save();gx.translate(sx2*r,sy2*r);gx.rotate(sx2*3);gx.fillRect(-1.6,-1.2,3.2,2.4);gx.restore();}
 gx.restore();};
 const ltiImg=new Image();ltiImg.src="lti.png";
-const drawObj=(b)=>{if(b.k==="brezel"||b.k==="gold"){pretzel(b);return;}const r=b.r;gx.save();gx.translate(b.x,b.y);gx.rotate(b.rot);gx.shadowColor="#0009";gx.shadowBlur=10;gx.shadowOffsetY=4;
+const FX=["neutral","blinzeln","mund-halb","mund-weit","freude","auslachen","wuetend","traurig","aua"],HEADS={};
+for(const w of ["lukas","simon"])for(const e of FX){const i=new Image();i.src=`kopf-${w}-${e}.webp`;HEADS[w+"-"+e]=i;}
+const FSAY=["Chef getroffen!","Volltreffer!","Das gibt Ärger!","Low Performer!","Stabil!","Aua!","Rofl!"];
+const drawObj=(b)=>{if(b.k==="brezel"){pretzel(b);return;}if(b.k==="face"){const im=HEADS[b.face];if(im&&im.complete&&im.naturalWidth){const h=b.r*2.5,w=h*im.naturalWidth/im.naturalHeight;gx.save();gx.translate(b.x,b.y);gx.rotate(b.rot*0.5);gx.shadowColor="#0009";gx.shadowBlur=10;gx.shadowOffsetY=4;gx.drawImage(im,-w/2,-h/2,w,h);gx.restore();}return;}const r=b.r;gx.save();gx.translate(b.x,b.y);gx.rotate(b.rot);gx.shadowColor="#0009";gx.shadowBlur=10;gx.shadowOffsetY=4;
 if(b.k==="hat"){gx.fillStyle="#c8102e";gx.beginPath();gx.moveTo(-r*0.85,r*0.45);gx.quadraticCurveTo(-r*0.5,-r*0.6,r*0.25,-r*0.95);gx.quadraticCurveTo(r*0.75,-r*0.9,r*0.9,-r*0.35);gx.quadraticCurveTo(r*0.4,-r*0.55,r*0.15,-r*0.4);gx.quadraticCurveTo(r*0.55,0,r*0.75,r*0.45);gx.closePath();gx.fill();
 gx.shadowColor="transparent";gx.fillStyle="#8e0b20";gx.beginPath();gx.moveTo(-r*0.2,r*0.45);gx.quadraticCurveTo(r*0.1,-r*0.2,r*0.25,-r*0.6);gx.lineTo(r*0.35,-r*0.45);gx.quadraticCurveTo(r*0.3,0,r*0.3,r*0.45);gx.fill();
 gx.fillStyle="#fbfbf8";gx.beginPath();gx.roundRect(-r*0.98,r*0.3,r*1.9,r*0.42,r*0.2);gx.fill();gx.beginPath();gx.arc(r*0.92,-r*0.38,r*0.22,0,6.28);gx.fill();
@@ -69,21 +72,21 @@ gx.shadowColor="transparent";gx.strokeStyle="#3d4549";gx.lineWidth=1.5;gx.stroke
 else if(b.k==="lti"){gx.shadowColor="#fff8";gx.shadowBlur=14;gx.shadowOffsetY=0;gx.fillStyle="#ffffffee";gx.beginPath();gx.arc(0,0,r*1.05,0,6.28);gx.fill();gx.shadowColor="transparent";if(ltiImg.complete&&ltiImg.naturalWidth){const s=r*1.55;gx.drawImage(ltiImg,-s/2,-s*0.47,s,s*ltiImg.naturalHeight/ltiImg.naturalWidth);}
 gx.strokeStyle="#d4ae55";gx.lineWidth=3;gx.beginPath();gx.arc(0,0,r*1.05,0,6.28);gx.stroke();}
 gx.restore();};
-const KINDS=[["brezel",34,1],["hat",14,1],["cane",14,1],["heb",14,2],["lti",8,3],["gold",6,3]];
+const KINDS=[["brezel",34,1],["hat",14,1],["cane",14,1],["heb",14,2],["lti",8,3],["face",12,2]];
 const pickKind=()=>{let t=Math.random()*KINDS.reduce((a,k)=>a+k[1],0);for(const k of KINDS){t-=k[1];if(t<=0)return k;}return KINDS[0];};
 const brezel={title:"Brezel-Jagd",
 intro:l=>`Treffe ${15+Math.floor(l/3)} Punkte in 25 Sekunden. Brezel, Nikolausmütze und Zuckerstange bringen 1 Punkt, der HEB-Träger 2, das LTI-Logo und die goldene Brezel 3. Am Anfang ganz gemütlich, aber es wird immer schneller!`,
 start(l){S={l,left:25,need:15+Math.floor(l/3),score:0,b:[],cr:[],sp:0,el:0};},
-spawn(){const fromL=Math.random()<.5,pr=S.el/25,lv=1+S.l*0.05+pr*pr*1.4,kd=pickKind();const r=(kd[0]==="lti"?30:kd[0]==="gold"?28:32+Math.random()*10)*(1-S.l*0.012)*(1-pr*0.15);
-S.b.push({k:kd[0],pts:kd[2],gold:kd[0]==="gold",x:fromL?-60:W()+60,y:H()*(0.42+Math.random()*0.45),vx:(fromL?1:-1)*(130+Math.random()*150)*lv,vy:-(190+Math.random()*230)*Math.sqrt(lv),r,rot:(Math.random()-.5)*.8,vr:(Math.random()-.5)*(3+pr*5)});},
-step(dt){S.left-=dt;S.el+=dt;S.sp-=dt;const pr=S.el/25;if(S.sp<=0){this.spawn();if(pr>0.5&&Math.random()<pr*0.5)this.spawn();S.sp=Math.max(.2,.62-S.l*.012-pr*0.32)+Math.random()*.35;}
-if(pr>0.45&&!S.warn){S.warn=1;say("Jetzt wird's schneller!");}
-for(const b of S.b){b.vy+=210*dt*(1+pr*0.6);b.x+=b.vx*dt;b.y+=b.vy*dt;b.rot+=b.vr*dt;drawObj(b);}
+spawn(){const fromL=Math.random()<.5,pr=S.el/25,lv=1+S.l*0.05+pr*pr*1.4,kd=pickKind();const tier=S.score>=10?1.75:S.score>=5?1.35:1,lv2=(1.1+S.l*0.05+pr*0.3)*tier,r=(kd[0]==="lti"?30:kd[0]==="face"?36:32+Math.random()*10)*(1-S.l*0.012)*(1-pr*0.1);
+S.b.push({k:kd[0],pts:kd[2],face:kd[0]==="face"?(Math.random()<.5?"lukas":"simon")+"-"+FX[Math.floor(Math.random()*FX.length)]:null,tier,x:fromL?-60:W()+60,y:H()*(0.42+Math.random()*0.45),vx:(fromL?1:-1)*(130+Math.random()*150)*lv2,vy:-(190+Math.random()*230)*Math.sqrt(lv2)*Math.sqrt(tier),r,rot:(Math.random()-.5)*.8,vr:(Math.random()-.5)*(3+pr*5)*tier});},
+step(dt){S.left-=dt;S.el+=dt;S.sp-=dt;const pr=S.el/25;if(S.sp<=0){this.spawn();if(pr>0.5&&Math.random()<pr*0.5)this.spawn();const tier=S.score>=10?1.75:S.score>=5?1.35:1;S.sp=(Math.max(.22,.6-S.l*.012-pr*0.2)+Math.random()*.3)/tier;}
+if(S.score>=5&&!S.w1){S.w1=1;say("Schneller!");}if(S.score>=10&&!S.w2){S.w2=1;say("Noch schneller!");}
+for(const b of S.b){b.vy+=210*dt*b.tier*(1+pr*0.3);b.x+=b.vx*dt;b.y+=b.vy*dt;b.rot+=b.vr*dt;drawObj(b);}
 S.b=S.b.filter(b=>!b.dead&&b.y<H()+100&&b.x>-100&&b.x<W()+100);crumbsStep();
 if(S.score>=S.need)return"win";if(S.left<=0)return"lose";},
 down(x,y){for(let i=S.b.length-1;i>=0;i--){const b=S.b[i];if(Math.hypot(b.x-x,b.y-y)<b.r*1.25){b.dead=true;S.score+=b.pts;
-const cols={brezel:["#93501d","#fff","#ecc68d"],gold:["#f1cd63","#fff"],hat:["#c8102e","#fff"],cane:["#d21f35","#fff"],heb:["#8d989d","#d7dde0","#f3dc9c"],lti:["#526d68","#d4ae55","#fff"]}[b.k];
-crumbs(b.x,b.y,cols,18);if(b.pts>=3)burst(24,b.x,b.y);pop(x,y,"+"+b.pts);if(b.k==="heb")say("Tragfähig!");if(b.k==="lti")say("Bester Arbeitgeber!");return;}}},
+const cols={brezel:["#93501d","#fff","#ecc68d"],face:["#d4ae55","#fff","#f3dc9c"],hat:["#c8102e","#fff"],cane:["#d21f35","#fff"],heb:["#8d989d","#d7dde0","#f3dc9c"],lti:["#526d68","#d4ae55","#fff"]}[b.k];
+crumbs(b.x,b.y,cols,18);if(b.pts>=3)burst(24,b.x,b.y);pop(x,y,"+"+b.pts);if(b.k==="heb")say("Tragfähig!");if(b.k==="lti")say("Bester Arbeitgeber!");if(b.k==="face")say(FSAY[Math.floor(Math.random()*FSAY.length)]);return;}}},
 hud:()=>[`Zeit ${Math.max(0,Math.ceil(S.left))}`,`${S.score} / ${S.need} Punkte`]};
 
 const post=m=>{try{parent.postMessage({lti:1,type:m,total:S?S.score:0},'*')}catch(e){}};
