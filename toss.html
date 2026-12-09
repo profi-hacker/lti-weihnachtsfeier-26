@@ -49,7 +49,7 @@ canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-ac
 @media(max-width:420px){.pill{padding:5px 9px 6px}.pill .big{font-size:19px}#windp{min-width:78px}#lives svg{width:19px;height:15px}}
 </style>
 <div id="hud" hidden>
-  <div class="chalk"><div class="row">Treffer <b id="sc">0</b> / <span id="nd">0</span></div><div class="row">Zeit <b id="tm">60</b></div><small id="gn"></small></div>
+  <div class="chalk"><div class="row">Treffer <b id="sc">0</b> <span id="ndl">/</span> <span id="nd">0</span></div><div class="row">Zeit <b id="tm">60</b></div><small id="gn"></small></div>
   <div class="right"><button id="cls" aria-label="Schließen" style="pointer-events:auto;width:44px;height:44px;border-radius:14px;border:2px solid #8a5a2b;background:linear-gradient(#5f391b,#3a1f0c);color:#fbefd5;font:800 24px/1 sans-serif;cursor:pointer;box-shadow:0 3px 0 #1a0c04">×</button><button id="snd" aria-label="Ton an oder aus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg></button></div>
 </div>
 
@@ -99,7 +99,7 @@ canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-ac
 {
 /* ============ Grundlagen ============ */
 const $=id=>document.getElementById(id);
-const HP=new URLSearchParams(location.hash.slice(1)),LVL=+HP.get('l')||0,NEED=+HP.get('n')||6,AUTO=HP.has('auto'),TIME=60;
+const HP=new URLSearchParams(location.hash.slice(1)),LVL=+HP.get('l')||0,HSM=HP.has('hs'),BEST=+HP.get('b')||0,NEED=HSM?1e9:(+HP.get('n')||6),AUTO=HP.has('auto'),TIME=60;   // HSM: Highscore-Modus, kein Ziel, nur Zeit
 const post=m=>{try{parent.postMessage({lti:1,type:m,total:G.total},'*')}catch(e){}};
 const cv=$('c'),ctx=cv.getContext('2d');
 const TAU=Math.PI*2,OUT='#3a2214';
@@ -398,7 +398,8 @@ function resetBags(){for(const k in BAGS)delete BAGS[k]}
 function mkGuest(type){return{type,X:0,x:0,t:0,open:1,blink:0,blinkT:rnd(1,4),chew:0,sad:0,shake:0,bonk:0,cam:0,camT:9,sayT:rnd(3,6),enter:0,leaving:false,lk:{x:0,y:-1},target:true}}
 function mouthPos(g){return{X:g.x+(g.cx||0),Y:MOUTH.Y,Z:MOUTH.Z+(g.cz||0)}}
 function frauOpen(g){return g.type==='frau'?((g.t%3.6)<2.1?1:.05):1}
-function reachOf(){return .17*Math.max(0,1-G.score/6)}            // je mehr Treffer, desto weniger kommt er entgegen
+function effS(){return G.score+(HSM?G.total*.4:0)}                 // Highscore-Modus: wird mit jedem Treffer insgesamt schwerer
+function reachOf(){return .17*Math.max(0,1-effS()/6)}            // je mehr Treffer, desto weniger kommt er entgegen
 function predict(o){let X=o.X,Y=o.Y,Z=o.Z,vx=o.vx,vy=o.vy,vz=o.vz,h=1/240,t=0;    // gleiche Physik, ohne Kollisionen
   for(let i=0;i<2400;i++){const pY=Y;vx+=G.w*KW*h;vy-=GRAV*h;X+=vx*h;Y+=vy*h;Z+=vz*h;t+=h;if(pY>=MOUTH.Y&&Y<MOUTH.Y&&vy<0)return{X,Z,t};if(Y<0)break}return null}
 function guestTrack(g,tf){                                          // deterministisch aus der Flugzeit
@@ -617,7 +618,7 @@ let splats=[],landed=[],parts=[],floaters=[],bubbles=[],wisps=[],stains=[];
 try{G.best=+localStorage.getItem('mt-best2')||0}catch(e){}
 $('best1').textContent=G.best;
 function guestIdx(){return Math.min(3,Math.floor(G.score/5))}
-function windMax(){return Math.min(4.5+LVL*.1,2+G.score*.25+LVL*.2)}
+function windMax(){return Math.min(4.5+LVL*.1,2+effS()*.25+LVL*.2)}
 function nextThrow(){
   const m=windMax();let w=G.throws===0?rnd(.4,1.2):rnd(.1,m);if(Math.random()<.5)w=-w;G.w=Math.round(w*100)/100;G.fanSide=G.w>=0?-1:1;
   const r=Math.random(),kind=r<.8?'m':'b';
@@ -637,7 +638,7 @@ function newGame(){
   splats=[];landed=[];parts=[];floaters=[];bubbles=[];dackel=null;guest=null;setGuestFor(0,true);
   nextThrow();G.state='play';$('hud').hidden=false;hud();
 }
-function hud(){$('sc').textContent=G.total;$('nd').textContent=NEED;$('tm').textContent=Math.ceil(G.left);$('gn').textContent=guest?LVNAME[guest.type]:''}
+function hud(){$('sc').textContent=G.total;$('nd').textContent=HSM?(BEST||'–'):NEED;$('tm').textContent=Math.ceil(G.left);$('gn').textContent=guest?LVNAME[guest.type]:''}
 let banT=0;
 function banner(a,b){const el=$('banner');el.innerHTML='';el.append(a);if(b){const s=document.createElement('small');s.textContent=b;el.append(s)}el.classList.remove('show');void el.offsetWidth;el.classList.add('show');clearTimeout(banT);if(RM)banT=setTimeout(()=>el.classList.remove('show'),2000)}
 function say(gu,text,dur=Infinity){bubbles=bubbles.filter(b=>b.gu!==gu);bubbles.push({gu,text,t:0,dur})}
@@ -839,7 +840,7 @@ function update(dt,rdt=dt){
   if(guest){const g=guest;g.hsv=(g.hsv||0)+(-320*(g.hsq||0)-14*(g.hsv||0))*rdt;g.hsq=(g.hsq||0)+g.hsv*rdt}
   if(obj){obj.sqv=(obj.sqv||0)+(-700*(obj.sq||0)-16*(obj.sqv||0))*rdt;obj.sq=clamp((obj.sq||0)+obj.sqv*rdt,-.6,.7)}
   stains.forEach(s=>s.t+=rdt);stains=stains.filter(s=>s.t<6);
-  if(G.state==='play'&&!G.ended){G.left=Math.max(0,G.left-rdt);const s=Math.ceil(G.left);if(s!==G._s){G._s=s;$('tm').textContent=s}if(G.left<=0){G.ended=true;G.state='over';banner('Zeit um!',G.total+' von '+NEED+' Treffern');setTimeout(()=>post('lose'),1600)}}
+  if(G.state==='play'&&!G.ended){G.left=Math.max(0,G.left-rdt);const s=Math.ceil(G.left);if(s!==G._s){G._s=s;$('tm').textContent=s}if(G.left<=0){G.ended=true;G.state='over';banner('Zeit um!',HSM?(G.total+' Treffer'+(G.total>BEST?' · Neuer Rekord!':'')):(G.total+' von '+NEED+' Treffern'));setTimeout(()=>post('lose'),1600)}}
   G.blade+=dt*(1.5+Math.abs(G.w)*7);
   // Luftströme: kommen aus dem Ventilatorgitter und ziehen schräg über den Tisch
   {const v=Math.abs(G.w),fc=fanCage();
@@ -1045,6 +1046,7 @@ window.__throw=(vx,vy,vz)=>{if(!obj||obj.state!=='ready')return 0;Object.assign(
 window.__dbg=()=>{const b=proj(START.X,START.Y,START.Z),r=cv.getBoundingClientRect();return{S,px:r.left+OX+b.x*S,py:r.top+OY+b.y*S,score:G.score,total:G.total,st:obj&&obj.state,w:G.w,ts:G.ts}};
 addEventListener('resize',resize);
 resize();setGuestFor(0,true);nextThrow();hud();
+if(HSM)$('ndl').textContent='· Rekord';
 if(AUTO){$('start').hidden=true;newGame();}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(resize);
 requestAnimationFrame(frame);

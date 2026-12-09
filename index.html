@@ -67,6 +67,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 .tl>li{position:relative;padding:0 0 22px}
 .tl>li::before{content:"";position:absolute;left:-30px;top:4px;width:14px;height:14px;border-radius:50%;background:var(--pri);border:3px solid var(--bg)}
 .tl>li.night::before{background:var(--gold)}
+.hsc{margin-top:8px;border-radius:18px;background:radial-gradient(120% 90% at 80% 0%,#24493f 0%,var(--night) 60%);color:#fff;padding:16px 18px 18px}
+.hsc h3{margin:0 0 4px;color:#f3dc9c}.hsc .sub{margin:0 0 12px;opacity:.85}.hsc .hsb{color:var(--gold);font-weight:600}
+.tl>li.hs-card::before{background:var(--night);box-shadow:0 0 0 3px var(--gold)}
 .tl>li.lock::before{background:var(--night);box-shadow:0 0 0 3px var(--gold)}
 .tl>li.fresh{animation:pop .7s both}
 @keyframes pop{from{opacity:0;transform:translateY(14px)}}
@@ -164,7 +167,7 @@ body.quake{animation:quake .5s}
 <script>
 {
 /* Neue Version erkennen: lädt version.txt ohne Cache, bei Abweichung Seite neu laden (wichtig für die Home-Bildschirm-App) */
-const BUILD="1796769562";
+const BUILD="1796835901";
 const chkVer=()=>{fetch("version.txt?t="+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():null).then(v=>{v=(v||"").trim();if(v&&v!==BUILD){try{if(sessionStorage.getItem("lti-rl")===v)return;sessionStorage.setItem("lti-rl",v)}catch(e){}location.replace(location.pathname+"?v="+v+location.hash)}}).catch(()=>{})};
 chkVer();document.addEventListener("visibilitychange",()=>{if(!document.hidden)chkVer()});
 /* Fernreset: Zahl erhöhen und pushen, dann wird bei allen der Spielstand gelöscht */
@@ -205,7 +208,7 @@ const lockBlock=`<li class="lock"><div class="t">Ab 12:00</div><div class="cd" i
 let revealed=preview||isUnlocked(),ready=!revealed&&NOW()>=REVEAL;
 const readyBlock=`<li class="lock"><div class="t">Ab 12:00</div><div class="cd ready"><canvas id="snow"></canvas><div class="tag">${lockSvg}Streng geheim</div><h3>Es ist so weit!</h3><p class="sub">Das Programm wartet auf dich.</p><button class="unlock" id="unlock" type="button">Jetzt freischalten</button></div></li>`;
 const days=document.getElementById("days");
-const render=fresh=>{days.innerHTML=["mo","di","mi"].map(k=>`<section id="day-${k}" hidden><h2 style="font:700 20px 'Space Grotesk',sans-serif;margin:6px 0 12px;color:var(--pri)">${D[k].label}</h2><ul class="tl">${D[k].items.map(i=>i.secret?(revealed?secret.map(s=>item(s,fresh?"fresh":"")).join(""):ready?readyBlock:lockBlock):item(i)).join("")}</ul></section>`).join("");show(cur);bind();};
+const render=fresh=>{days.innerHTML=["mo","di","mi"].map(k=>`<section id="day-${k}" hidden><h2 style="font:700 20px 'Space Grotesk',sans-serif;margin:6px 0 12px;color:var(--pri)">${D[k].label}</h2><ul class="tl">${D[k].items.map(i=>i.secret?(revealed?secret.map(s=>item(s,fresh?"fresh":"")).join(""):ready?readyBlock:lockBlock):item(i)).join("")}${revealed?hsCard():""}</ul></section>`).join("");show(cur);bind();updHS();};
 const tabs=[...document.querySelectorAll(".tabs button")];
 let cur="mo";
 const show=k=>{cur=k;tabs.forEach(b=>b.setAttribute("aria-selected",b.dataset.day===k));["mo","di","mi"].forEach(d=>{const s=document.getElementById("day-"+d);if(s)s.hidden=d!==k});};
@@ -251,8 +254,7 @@ const FACTS=[
 ["Hinweis","Für den Nachmittag gilt: Schwindelfrei ist von Vorteil."],
 ["Hinweis","Mittags gibt es Kult. Den Laden gibt es seit über 60 Jahren."],
 ["Hinweis","217 Meter. Mehr sagen wir nicht."],
-["Hinweis","Am frühen Abend wird es warm, von innen."],
-["Hinweis","Am frühen Abend lohnt sich der Blick nach oben. Dort oben ist mehr los als unten an den Ständen."]];
+["Hinweis","Am frühen Abend wird es warm, von innen."]];
 const SCHWABEN=[
 ["Schwaben-Wissen","Das Auto wurde in Baden-Württemberg erfunden. Gern geschehen."],
 ["Schwaben-Wissen","Das erste Motorrad der Welt knatterte 1885 durch Bad Cannstatt. Der Rest der Welt fuhr da noch Kutsche."],
@@ -282,7 +284,10 @@ const GAMES={
 let gCur=null;
 const gotOf=g=>{try{return +localStorage.getItem(g.key)||0}catch(e){return 0}};
 const setGot=(g,v)=>{try{localStorage.setItem(g.key,v)}catch(e){}};
-for(const k in GAMES){const g=GAMES[k];g.ord=()=>{const n=g.facts.length,id=[...Array(n).keys()];if(!g.shuffle)return id;const ok="ord-v1-"+g.key;let o;try{o=JSON.parse(localStorage.getItem(ok))}catch(e){}if(!Array.isArray(o)||o.length!==n||[...o].sort((a,b)=>a-b).some((v,i)=>v!==i)){o=id;for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]];}try{localStorage.setItem(ok,JSON.stringify(o))}catch(e){}}return o;};g.fact=i=>g.facts[g.ord()[i]];g.lvl=()=>Math.min(gotOf(g),g.facts.length-1);}
+for(const k in GAMES){const g=GAMES[k];g.ord=()=>{const n=g.facts.length,id=[...Array(n).keys()];if(!g.shuffle)return id;const ok="ord-v1-"+g.key;let o;try{o=JSON.parse(localStorage.getItem(ok))}catch(e){}
+/* Hinweis 11 gestrichen: alte Reihenfolge übernehmen, freigespielten Stand anpassen */
+if(g.key==="lti-sneak"&&Array.isArray(o)&&o.length===11){const at=o.indexOf(10),n0=gotOf(g);o=o.filter(v=>v!==10);try{localStorage.setItem(ok,JSON.stringify(o));if(at>-1&&at<n0)localStorage.setItem(g.key,String(n0-1))}catch(e){}}if(!Array.isArray(o)||o.length!==n||[...o].sort((a,b)=>a-b).some((v,i)=>v!==i)){o=id;for(let i=n-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]];}try{localStorage.setItem(ok,JSON.stringify(o))}catch(e){}}return o;};g.fact=i=>g.facts[g.ord()[i]];g.lvl=()=>Math.min(gotOf(g),g.facts.length-1);}
+GAMES.toss.ord();
 let got=gotOf(GAMES.toss);
 const G=document.getElementById("game"),gp=document.getElementById("gp"),gf=document.getElementById("gf"),gh=document.getElementById("ghud");
 const factHtml=f=>`<div class="fact"><small>${esc(f[0])}</small>${esc(f[1])}</div>`;
@@ -295,10 +300,20 @@ const closeGame=()=>{G.hidden=true;gf.src="about:blank";gf.hidden=true;got=gotOf
 document.getElementById("gx").addEventListener("click",closeGame);
 addEventListener("keydown",e=>{if(e.key==="Escape"&&!G.hidden)closeGame();});
 function startGame(){const g=gCur;gp.hidden=true;gh.hidden=true;gf.hidden=false;gf.src=g.url(g.lvl(),g.need(g.lvl()));setTimeout(()=>{try{gf.focus()}catch(e){}},300);}
-addEventListener("message",e=>{if(e.source!==gf.contentWindow||!e.data||!e.data.lti)return;const t=e.data.type;if(t==="close")closeGame();else if(t==="win")endGame(true,e.data.total);else if(t==="lose")endGame(false,e.data.total);});
+addEventListener("message",e=>{if(e.source!==gf.contentWindow||!e.data||!e.data.lti)return;const t=e.data.type;if(t==="close")closeGame();else if(gCur===HSG){if(t==="win"||t==="lose")hsEnd(e.data.total);}else if(t==="win")endGame(true,e.data.total);else if(t==="lose")endGame(false,e.data.total);});
 function endGame(win,total){const g=gCur;let n=gotOf(g);if(win){const f=g.fact(Math.min(n,g.facts.length-1));if(n<g.facts.length){n++;setGot(g,n);}burst(140);
 panel(`<h2>${g.title}</h2><p>${g.win[n%g.win.length]}</p>${factHtml(f)}<p style="color:var(--gold);font-weight:600">${n} von ${g.facts.length} ${g.unit}</p>${n<g.facts.length?`<button class="sneak" data-go>${g.next}</button>`:""}`);}
 else panel(`<h2>Zeit um</h2><p>${total||0} von ${g.need(g.lvl())} Punkten. ${g.lose()}</p><button class="sneak" data-go>Nochmal</button>`);}
+/* Highscore-Modus nach der Freischaltung */
+const hsBest=()=>{try{return +localStorage.getItem("lti-hs")||0}catch(e){return 0}};
+const HSG={hs:1,title:"Highscore",need:()=>0,lvl:()=>0,url:()=>`toss.html?v=${BUILD}#l=2&hs=1&b=${hsBest()}&auto=1`};
+const openHS=()=>{gCur=HSG;G.hidden=false;const b=hsBest();panel(`<h2>Maultaschen-Toss</h2><p>Die Hinweise sind alle raus. Jetzt geht's nur noch um die Ehre: 60 Sekunden, so viele Treffer wie möglich. Und je mehr du triffst, desto fieser wird der Wind.</p><p style="color:var(--gold);font-weight:600">${b?`Dein Rekord: ${b} Treffer`:"Noch kein Rekord"}</p><button class="sneak" data-go>Los geht's</button>`);};
+const hsEnd=t=>{t=t||0;const b=hsBest(),rec=t>b;if(rec){try{localStorage.setItem("lti-hs",String(t))}catch(e){}burst(140);}
+  const msg=rec?(b?`Neuer Rekord! Vorher waren es ${b}.`:"Dein erster Rekord. Den gilt es jetzt zu knacken."):t>=b-1?`Knapp! Dein Rekord steht bei ${b}.`:`Dein Rekord steht bei ${b}. Da geht noch was.`;
+  panel(`<h2>${t} Treffer</h2><p>${msg}</p><button class="sneak" data-go>Nochmal</button>`);updHS();};
+const hsCard=()=>`<li class="hs-card"><div class="t">Zum Zeitvertreib</div><div class="card hsc"><h3>Maultaschen-Toss</h3><p class="sub">Highscore jagen. <span class="hsb"></span></p><button class="sneak hs-go" type="button">Spielen</button></div></li>`;
+const updHS=()=>{const b=hsBest();document.querySelectorAll(".hsb").forEach(e=>e.textContent=b?`Dein Rekord: ${b}`:"");};
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest(".hs-go")){e.preventDefault();openHS();}});
 const updSneak=()=>{const n=document.getElementById("sneakN");if(n)n.textContent=got?`${got}/${FACTS.length}`:"";};
 document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#stg")){e.preventDefault();openGame("brezel");}});
 
