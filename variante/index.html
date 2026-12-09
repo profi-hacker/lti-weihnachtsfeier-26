@@ -67,6 +67,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 .tl>li{position:relative;padding:0 0 22px}
 .tl>li::before{content:"";position:absolute;left:-30px;top:4px;width:14px;height:14px;border-radius:50%;background:var(--pri);border:3px solid var(--bg)}
 .tl>li.night::before{background:var(--gold)}
+.hsc{margin-top:8px;border-radius:18px;background:radial-gradient(120% 90% at 80% 0%,#24493f 0%,var(--night) 60%);color:#fff;padding:16px 18px 18px}
+.hsc h3{margin:0 0 4px;color:#f3dc9c}.hsc .sub{margin:0 0 12px;opacity:.85}.hsc .hsb{color:var(--gold);font-weight:600}
+.tl>li.hs-card::before{background:var(--night);box-shadow:0 0 0 3px var(--gold)}
 .tl>li.lock::before{background:var(--night);box-shadow:0 0 0 3px var(--gold)}
 .tl>li.fresh{animation:pop .7s both}
 @keyframes pop{from{opacity:0;transform:translateY(14px)}}
@@ -205,7 +208,7 @@ const lockBlock=`<li class="lock"><div class="t">Ab 12:00</div><div class="cd" i
 let revealed=preview||isUnlocked(),ready=!revealed&&NOW()>=REVEAL;
 const readyBlock=`<li class="lock"><div class="t">Ab 12:00</div><div class="cd ready"><canvas id="snow"></canvas><div class="tag">${lockSvg}Streng geheim</div><h3>Es ist so weit!</h3><p class="sub">Das Programm wartet auf dich.</p><button class="unlock" id="unlock" type="button">Jetzt freischalten</button></div></li>`;
 const days=document.getElementById("days");
-const render=fresh=>{days.innerHTML=["mo","di","mi"].map(k=>`<section id="day-${k}" hidden><h2 style="font:700 20px 'Space Grotesk',sans-serif;margin:6px 0 12px;color:var(--pri)">${D[k].label}</h2><ul class="tl">${D[k].items.map(i=>i.secret?(revealed?secret.map(s=>item(s,fresh?"fresh":"")).join(""):ready?readyBlock:lockBlock):item(i)).join("")}</ul></section>`).join("");show(cur);bind();};
+const render=fresh=>{days.innerHTML=["mo","di","mi"].map(k=>`<section id="day-${k}" hidden><h2 style="font:700 20px 'Space Grotesk',sans-serif;margin:6px 0 12px;color:var(--pri)">${D[k].label}</h2><ul class="tl">${D[k].items.map(i=>i.secret?(revealed?secret.map(s=>item(s,fresh?"fresh":"")).join(""):ready?readyBlock:lockBlock):item(i)).join("")}${revealed?hsCard():""}</ul></section>`).join("");show(cur);bind();updHS();};
 const tabs=[...document.querySelectorAll(".tabs button")];
 let cur="mo";
 const show=k=>{cur=k;tabs.forEach(b=>b.setAttribute("aria-selected",b.dataset.day===k));["mo","di","mi"].forEach(d=>{const s=document.getElementById("day-"+d);if(s)s.hidden=d!==k});};
@@ -295,10 +298,20 @@ const closeGame=()=>{G.hidden=true;gf.src="about:blank";gf.hidden=true;got=gotOf
 document.getElementById("gx").addEventListener("click",closeGame);
 addEventListener("keydown",e=>{if(e.key==="Escape"&&!G.hidden)closeGame();});
 function startGame(){const g=gCur;gp.hidden=true;gh.hidden=true;gf.hidden=false;gf.src=g.url(g.lvl(),g.need(g.lvl()));setTimeout(()=>{try{gf.focus()}catch(e){}},300);}
-addEventListener("message",e=>{if(e.source!==gf.contentWindow||!e.data||!e.data.lti)return;const t=e.data.type;if(t==="close")closeGame();else if(t==="win")endGame(true,e.data.total);else if(t==="lose")endGame(false,e.data.total);});
+addEventListener("message",e=>{if(e.source!==gf.contentWindow||!e.data||!e.data.lti)return;const t=e.data.type;if(t==="close")closeGame();else if(gCur===HSG){if(t==="win"||t==="lose")hsEnd(e.data.total);}else if(t==="win")endGame(true,e.data.total);else if(t==="lose")endGame(false,e.data.total);});
 function endGame(win,total){const g=gCur;let n=gotOf(g);if(win){const f=g.fact(Math.min(n,g.facts.length-1));if(n<g.facts.length){n++;setGot(g,n);}burst(140);
 panel(`<h2>${g.title}</h2><p>${g.win[n%g.win.length]}</p>${factHtml(f)}<p style="color:var(--gold);font-weight:600">${n} von ${g.facts.length} ${g.unit}</p>${n<g.facts.length?`<button class="sneak" data-go>${g.next}</button>`:""}`);}
 else panel(`<h2>Zeit um</h2><p>${total||0} von ${g.need(g.lvl())} Punkten. ${g.lose()}</p><button class="sneak" data-go>Nochmal</button>`);}
+/* Highscore-Modus nach der Freischaltung */
+const hsBest=()=>{try{return +localStorage.getItem("lti-hs")||0}catch(e){return 0}};
+const HSG={hs:1,title:"Highscore",need:()=>0,lvl:()=>0,url:()=>`toss.html?v=${BUILD}#l=2&hs=1&b=${hsBest()}&auto=1`};
+const openHS=()=>{gCur=HSG;G.hidden=false;const b=hsBest();panel(`<h2>Maultaschen-Toss</h2><p>Die Hinweise sind alle raus. Jetzt geht's nur noch um die Ehre: 60 Sekunden, so viele Treffer wie möglich. Und je mehr du triffst, desto fieser wird der Wind.</p><p style="color:var(--gold);font-weight:600">${b?`Dein Rekord: ${b} Treffer`:"Noch kein Rekord"}</p><button class="sneak" data-go>Los geht's</button>`);};
+const hsEnd=t=>{t=t||0;const b=hsBest(),rec=t>b;if(rec){try{localStorage.setItem("lti-hs",String(t))}catch(e){}burst(140);}
+  const msg=rec?(b?`Neuer Rekord! Vorher waren es ${b}.`:"Dein erster Rekord. Den gilt es jetzt zu knacken."):t>=b-1?`Knapp! Dein Rekord steht bei ${b}.`:`Dein Rekord steht bei ${b}. Da geht noch was.`;
+  panel(`<h2>${t} Treffer</h2><p>${msg}</p><button class="sneak" data-go>Nochmal</button>`);updHS();};
+const hsCard=()=>`<li class="hs-card"><div class="t">Zum Zeitvertreib</div><div class="card hsc"><h3>Maultaschen-Toss</h3><p class="sub">Highscore jagen. <span class="hsb"></span></p><button class="sneak hs-go" type="button">Spielen</button></div></li>`;
+const updHS=()=>{const b=hsBest();document.querySelectorAll(".hsb").forEach(e=>e.textContent=b?`Dein Rekord: ${b}`:"");};
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest(".hs-go")){e.preventDefault();openHS();}});
 const updSneak=()=>{const n=document.getElementById("sneakN");if(n)n.textContent=got?`${got}/${FACTS.length}`:"";};
 document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#stg")){e.preventDefault();openGame("brezel");}});
 
